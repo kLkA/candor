@@ -85,11 +85,15 @@ tool  {"type":"end","result":"done","profile":"home"}
 |---|---|
 | `id`, `kind` | the kind is `choice`, `text`, `secret`, `confirm` or `file` |
 | `title`, `description`, `placeholder`, `link` | what the person reads. `link` has a `title` and an https `url` |
+| `to` | only for a `secret`: the full address that gets it, as the tool will use it, with 300 characters at most. The host shows it in this step, also after an error |
 | `value` | what the person answered before: after a step back, an error or a pause |
 | `suggested` | a value from somebody else, with its `origin`. The host shows the origin |
 | `default` | used for an empty answer |
 | `options` | the answers of a choice, each with `const` and `title` |
 | `format`, `required`, `max` | what a host can check before it sends. The tool checks it again |
+
+A tool takes `to` from the client that sends the secret, because an answer can lead to another address, for example of a gateway. A tool without this
+field names the address in `about`, and a host refuses a step with neither.
 
 A secret has no `value`, no `suggested` and no `default`. A host that suggests one gets `failed`.
 

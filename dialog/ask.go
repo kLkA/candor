@@ -191,7 +191,14 @@ func (t *Terminal) secret(ctx context.Context, r *run, q Question) error {
 	if len(more) > 0 {
 		help = " (" + strings.Join(more, "; ") + ")"
 	}
-	v, ok, err := t.Secret(ctx, q.Title+help+": ")
+	if err := q.wrongTo(); err != nil {
+		return err
+	}
+	to := ""
+	if q.To != "" {
+		to = " for " + q.To
+	}
+	v, ok, err := t.Secret(ctx, q.Title+to+help+": ")
 	if err != nil {
 		return err
 	}

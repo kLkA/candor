@@ -26,6 +26,7 @@ type notes struct {
 	slow   chan struct{}
 	stop   chan struct{} // closed when a check was stopped
 	broken bool          // the end fails
+	to     string        // the address that gets the secret
 }
 
 func (n *notes) login() dialog.Definition {
@@ -59,7 +60,7 @@ func (n *notes) login() dialog.Definition {
 					return nil
 				}},
 				{ID: "token", Questions: func(*dialog.Answers) []dialog.Question {
-					return []dialog.Question{{ID: "token", Kind: dialog.Secret, Title: "Token", Link: &dialog.Link{Title: "Create one", URL: "https://a.example/tokens"}}}
+					return []dialog.Question{{ID: "token", Kind: dialog.Secret, Title: "Token", To: n.to, Link: &dialog.Link{Title: "Create one", URL: "https://a.example/tokens"}}}
 				}, Check: func(_ context.Context, a *dialog.Answers) error {
 					if v := a.Secret("token").Reveal(); v != canary {
 						return dialog.At("token", candor.Refuse(candor.TokenRejected, "read the account", "the server did not take "+v, "make another"))
@@ -345,6 +346,35 @@ func TestAnotherAnswerForgetsTheLaterOnes(t *testing.T) {
 	h.Back()
 	if m := h.Answer("kind", map[string]string{"kind": "own"}); m.Questions[0].Value != "" {
 		t.Errorf("%+v", m)
+	}
+}
+
+func TestTheAddressThatGetsTheSecret(t *testing.T) {
+	n := &notes{to: "https://a.example:8443/notes"}
+	h := serve(t, n.login(), dialog.Host{Dir: t.TempDir()})
+	h.Open("", nil)
+	h.Answer("kind", map[string]string{"kind": "cloud"})
+	if m := h.Answer("address", map[string]string{"address": "https://a.example"}); m.Questions[0].To != n.to {
+		t.Fatalf("%+v", m)
+	}
+	if m := h.Secret("token", "token", "wrong-secret-9876"); len(m.Errors) != 1 || m.Questions[0].To != n.to {
+		t.Fatalf("not after an error: %+v", m)
+	}
+	var prompt string
+	d, _ := n.login().New("")
+	_, _ = dialog.Ask(t.Context(), d, "", dialog.Terminal{In: bufio.NewReader(strings.NewReader("")), Out: io.Discard, Answers: map[string]string{"kind": "cloud", "address": "https://a.example"},
+		Secret: func(_ context.Context, p string) (string, bool, error) { prompt = p; return "", false, nil }})
+	if !strings.HasPrefix(prompt, "Token for "+n.to+" (") {
+		t.Error(prompt)
+	}
+	for _, bad := range []string{"a.example", "ftp://a.example", "https://me:pw@a.example", "https://a.example/\u202e", "https://a.example/" + strings.Repeat("x", 300)} {
+		n.to = bad
+		h := serve(t, n.login(), dialog.Host{Dir: t.TempDir()})
+		h.Open("", nil)
+		h.Answer("kind", map[string]string{"kind": "cloud"})
+		if m := h.Answer("address", map[string]string{"address": "https://a.example"}); m.Result != "failed" || h.Wait() == nil {
+			t.Errorf("%s: %+v", bad, m)
+		}
 	}
 }
 

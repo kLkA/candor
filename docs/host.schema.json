@@ -278,6 +278,11 @@
         },
         "max": {
           "type": "integer"
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^https?://"
         }
       }
     },

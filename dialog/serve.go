@@ -485,6 +485,9 @@ func (s *session) show(errs []error) error {
 	}
 	for i := range m.Questions {
 		q := &m.Questions[i]
+		if err := q.wrongTo(); err != nil {
+			return err
+		}
 		q.Value, q.Suggested = "", nil
 		if q.Kind == Secret {
 			if _, ok := s.suggest[q.ID]; ok {

@@ -88,6 +88,9 @@ type Question struct {
 	// Description is one line of help, and Link the page where the person gets the value.
 	Description string `json:"description,omitempty"`
 	Link        *Link  `json:"link,omitempty"`
+	// To is the full address that gets a secret, with its scheme and port, as the tool will use it. The person reads it before the secret
+	// goes there. Take it from the client that sends the secret and not from the answer, because the two can differ.
+	To string `json:"to,omitempty"`
 	// Placeholder is an example of an answer.
 	Placeholder string `json:"placeholder,omitempty"`
 	// Default is used when the answer is empty.
@@ -251,6 +254,26 @@ func (r *run) forget(from int) {
 	}
 	maps.DeleteFunc(r.a.values, func(id, _ string) bool { return !keep[id] })
 	maps.DeleteFunc(r.a.secrets, func(id string, _ candor.Secret) bool { return !keep[id] })
+}
+
+// maxTo is the largest address of [Question].To in characters.
+const maxTo = 300
+
+// wrongTo says what is wrong with the address of a question for a secret. A person must be able to trust it.
+func (q *Question) wrongTo() error {
+	if q.To == "" {
+		return nil
+	}
+	u, err := url.Parse(q.To)
+	switch {
+	case q.Kind != Secret:
+		return fmt.Errorf("the question %s is not for a secret, and it names an address that gets one", q.ID)
+	case err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" || u.User != nil || candor.Line(q.To) != q.To:
+		return fmt.Errorf("the question %s names something else than an address with http or https that gets the secret", q.ID)
+	case utf8.RuneCountInString(q.To) > maxTo:
+		return fmt.Errorf("the address that gets the secret of the question %s has more than %d characters", q.ID, maxTo)
+	}
+	return nil
 }
 
 func (q *Question) check(v string) error {
