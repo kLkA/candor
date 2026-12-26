@@ -43,7 +43,8 @@ type Step struct {
 	Questions func(a *Answers) []Question
 	// Working is a short text that the person sees during Check, or empty when it is quick.
 	Working string
-	// Check looks at the answers of this step. It can change them with Set. An error for one question is an [*Error].
+	// Check looks at the answers of this step. It can change them with Set. An error for one question is an [*Error]. A dialog that goes on
+	// after a pause does not run the checks of the earlier steps again, so a step takes what it needs from the answers.
 	Check func(ctx context.Context, a *Answers) error
 	// Report gives the result of an earlier check, to show beside the questions.
 	Report func(a *Answers) *Report
