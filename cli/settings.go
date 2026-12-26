@@ -27,6 +27,10 @@ const settingsName = "settings.json"
 type settings struct {
 	// Program answers in place of the terminal. It is a full path.
 	Program string `json:"program"`
+	// Profiles holds another program for single profiles. An entry without a program asks in the terminal.
+	Profiles map[string]struct {
+		Program string `json:"program"`
+	} `json:"profiles"`
 	// Approvers holds the Ed25519 public keys for signed approvals, in base64, by name.
 	Approvers map[string]string `json:"approvers"`
 }
@@ -78,15 +82,31 @@ func (c *Call) settings() (*settings, string, error) {
 	if err := decode(raw, &s); err != nil {
 		return nil, path, fmt.Errorf("the settings %s are not valid: %w", path, err)
 	}
-	if s.Program != "" {
-		if !filepath.IsAbs(s.Program) {
+	// One wrong program stops all, because a person who made an error there must learn it before the next write.
+	programs := []string{s.Program}
+	for _, p := range s.Profiles {
+		programs = append(programs, p.Program)
+	}
+	for _, p := range programs {
+		if p == "" {
+			continue
+		}
+		if !filepath.IsAbs(p) {
 			return nil, path, fmt.Errorf("the settings %s name a program without its full path", path)
 		}
-		if err := trusted(s.Program); err != nil {
+		if err := trusted(p); err != nil {
 			return nil, path, fmt.Errorf("the program in %s is not used: %w", path, err)
 		}
 	}
 	return &s, path, nil
+}
+
+// program returns the one for a profile, or "" for the terminal.
+func (s *settings) program(profile string) string {
+	if p, ok := s.Profiles[profile]; ok {
+		return p.Program
+	}
+	return s.Program
 }
 
 // decode reads one JSON value and refuses an unknown key, which is mostly a typing error.
@@ -105,7 +125,11 @@ func decode(raw []byte, into any) error {
 // Confirmer returns what decides about a write: the signed approval of --approval, else Env.Confirm,
 // else the program of the settings file, else a question in the terminal. The caller of the program
 // cannot name another one with a flag or a variable.
-func (c *Call) Confirmer() candor.Confirmer {
+func (c *Call) Confirmer() candor.Confirmer { return c.ConfirmerFor("") }
+
+// ConfirmerFor is [Call.Confirmer] for a program with several logins. The settings file can name another program for a profile. The
+// program must take the profile from the plan and not only from its caller, or a caller could choose who confirms.
+func (c *Call) ConfirmerFor(profile string) candor.Confirmer {
 	switch {
 	case c.approval != "":
 		return candor.ConfirmFunc(c.approved)
@@ -117,7 +141,8 @@ func (c *Call) Confirmer() candor.Confirmer {
 		if err != nil {
 			return candor.Answer{}, err
 		}
-		if s.Program == "" {
+		program := s.program(profile)
+		if program == "" {
 			return candor.ConfirmTerminal{}.Confirm(ctx, p)
 		}
 		u, err := person()
@@ -126,7 +151,7 @@ func (c *Call) Confirmer() candor.Confirmer {
 		}
 		// The caller sets the variables of this process, and PATH alone can turn a no into a yes.
 		env := []string{"PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME=" + u.HomeDir, "USER=" + u.Username, "LOGNAME=" + u.Username}
-		return candor.ConfirmProgram{Path: s.Program, Env: env}.Confirm(ctx, p)
+		return candor.ConfirmProgram{Path: program, Env: env}.Confirm(ctx, p)
 	})
 }
 

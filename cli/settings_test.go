@@ -287,3 +287,28 @@ func TestRunsDoNotShareFlags(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// One person can answer for the work in the terminal and let a program answer for a test server.
+func TestAProgramForOneProfile(t *testing.T) {
+	b := newBench(t)
+	yes, no := b.write("yes", "#!/bin/sh\nexit 0\n", 0o700), b.write("no", "#!/bin/sh\necho not here\nexit 1\n", 0o700)
+	b.write("settings.json", `{"program": "`+no+`", "profiles": {"lab": {"program": "`+yes+`"}, "work": {}}}`, 0o600)
+	c := &Call{Env: Env{Getenv: os.Getenv, Settings: b.settings}, program: "tool"}
+	for profile, want := range map[string]bool{"lab": true, "other": false, "": false} {
+		a, err := c.ConfirmerFor(profile).Confirm(t.Context(), b.plan())
+		if err != nil || a.Yes != want {
+			t.Errorf("%q: %+v %v", profile, a, err)
+		}
+	}
+	s, _, err := c.settings()
+	if err != nil || s.program("work") != "" {
+		t.Error("work does not ask in the terminal:", err)
+	}
+	// An error in one entry stops every write.
+	for _, bad := range []string{`{"profiles": {"lab": {"program": "yes"}}}`, `{"profiles": {"lab": {"command": "x"}}}`} {
+		b.write("settings.json", bad, 0o600)
+		if a, err := c.ConfirmerFor("other").Confirm(t.Context(), b.plan()); err == nil || a.Yes {
+			t.Errorf("%s: %+v", bad, a)
+		}
+	}
+}

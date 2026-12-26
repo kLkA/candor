@@ -112,6 +112,12 @@ The public key goes into the settings file:
 }
 ```
 
+A tool with several logins can take another program for one of them. An entry without a program asks in the terminal:
+
+```json
+{"program": "/usr/bin/false", "profiles": {"lab": {"program": "/usr/local/bin/ask-me"}, "work": {}}}
+```
+
 `program` is optional. `/usr/bin/false` always says no, so with it the signature is the only way. (On some Linux systems the
 path is `/bin/false`.)
 
