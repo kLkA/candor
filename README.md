@@ -129,6 +129,7 @@ guide [Add a service](docs/new-service.md) shows all parts with real code.
 | `candor` | `Refusal`, `Plan`, `Apply`, `Confirmer`, `Approval`, `Ledger`, `Store`, `Secret`, `Report` |
 | `candor/httpapi` | an HTTP client that reads the token late, with a timeout, a size limit, no token in an error and a trace of the requests |
 | `candor/cli` | commands, flags, text and JSON output, exit codes |
+| `candor/describe`, `candor/dialog` | let a program with a window list the profiles of a tool and ask for a login; the same steps work in the terminal |
 | `candor/clitest` | keeps the command examples of a Markdown file true |
 | `candor/cmd/candor-approve` | the program of the person who approves a plan with a signature |
 
@@ -138,6 +139,7 @@ guide [Add a service](docs/new-service.md) shows all parts with real code.
 | [Refusals](docs/refusals.md) | the 20 codes, their exit statuses, the retry advice, the JSON |
 | [Writes and confirmation](docs/writes.md) | when a plan runs, who can say yes, signed approvals |
 | [The program](docs/command.md) | help, version, completion, `--trace`, variables |
+| [Host programs](docs/host.md) | the contract of `describe` and `dialog`, for the authors of both sides |
 | [Design](docs/design.md) | the rules and the reasons |
 
 ## Reads and refusals

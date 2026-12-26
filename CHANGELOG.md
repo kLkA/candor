@@ -3,6 +3,13 @@
 The form follows [Keep a Changelog](https://keepachangelog.com), and the versions follow semantic versioning. What can
 change before v1.0.0 is in the README under "Versions".
 
+## Unreleased
+
+- `describe` and `dialog`: a program that shows several tools to a person can list the profiles of a tool and ask for a login in its own window.
+  `cli.DescribeCommand` and `cli.DialogCommand` add the two commands, `dialog.Ask` asks the same steps in the terminal, and `dialogtest` is a
+  host for tests. [docs/host.md](docs/host.md) has the contract.
+- `cli.Command.Waits`: `--timeout` does not end a command that waits for a person.
+
 ## 0.0.1 - 2026-12-26
 
 The first version.

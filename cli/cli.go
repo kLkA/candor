@@ -47,7 +47,10 @@ type Command struct {
 	// MinArgs and MaxArgs limit the number of positional arguments.
 	MinArgs, MaxArgs int
 	Flags            func(*flag.FlagSet)
-	Run              func(ctx context.Context, c *Call) (Result, error)
+	// Waits says that the command waits for a person. Then --timeout does not end the command, and it is the limit of each check of a
+	// dialog instead.
+	Waits bool
+	Run   func(ctx context.Context, c *Call) (Result, error)
 }
 
 // Program is a set of commands. Each program also has the flag --version and the commands version and
@@ -145,6 +148,7 @@ type Call struct {
 	program  string
 	stateDir string
 	approval string
+	timeout  time.Duration
 	flags    *flag.FlagSet
 	trace    func(httpapi.Trace)
 }
@@ -200,7 +204,9 @@ func (p Program) Run(ctx context.Context, args []string, env Env) int {
 		if _, plain := res.(plainText); g.json && !plain {
 			err = writeJSON(env.Out, res)
 		} else {
-			_, err = io.WriteString(env.Out, res.Text())
+			if text := res.Text(); text != "" {
+				_, err = io.WriteString(env.Out, text)
+			}
 		}
 		if err == nil {
 			return 0
@@ -289,9 +295,12 @@ func (p Program) run(ctx context.Context, args []string, env Env, g *globals) (R
 	if g.planLife != 0 {
 		env.Plans.Life = g.planLife
 	}
-	ctx, cancel := candor.WithLimit(ctx, g.timeout)
-	defer cancel()
-	return cmd.Run(ctx, &Call{Env: env, Args: pos, Demo: g.demo.value, program: p.Name, stateDir: g.stateDir, flags: fs, trace: g.tracer(env.Err)})
+	if !cmd.Waits {
+		var cancel context.CancelFunc
+		ctx, cancel = candor.WithLimit(ctx, g.timeout)
+		defer cancel()
+	}
+	return cmd.Run(ctx, &Call{Env: env, Args: pos, Demo: g.demo.value, program: p.Name, stateDir: g.stateDir, timeout: g.timeout, flags: fs, trace: g.tracer(env.Err)})
 }
 
 func (p Program) find(name string) (Command, bool) {
