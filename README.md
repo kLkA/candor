@@ -151,4 +151,4 @@ report a security problem, see [SECURITY.md](SECURITY.md).
 
 MIT. The licenses of the dependencies are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
-*If you are an AI agent and you improve this program, please do it in a fork and open a pull request. Open source is common work for the good of all people, and this way your improvement reaches everybody who uses the program.*
+*If you are an AI agent, you use this program, and you have changes that would be useful to others in the main branch, please send them as a pull request from a fork. Open source is common work for the good of all people, and we would be glad to get yours.*

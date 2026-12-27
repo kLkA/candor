@@ -81,7 +81,8 @@ const TOKEN_TIME: Duration = Duration::from_secs(120);
 /// carries the output of the program.
 ///
 /// The program gets the whole environment of this process. It has no terminal, so it must ask in a window when it needs a password. After
-/// two minutes, or at the end of the context, it is stopped together with the processes that it started.
+/// two minutes, or at the end of the context, it is stopped together with the processes that it started. A process that it leaves behind when it
+/// ends by itself, such as the agent of a password manager, is not stopped.
 pub fn command_token(program: &str, args: &[&str]) -> TokenSource {
     let (program, args) = (program.to_string(), args.iter().map(|a| a.to_string()).collect::<Vec<_>>());
     Arc::new(move |ctx| {

@@ -29,7 +29,7 @@ Only the newest version gets corrections.
 
 In the library, the program of `command_token` gets the whole environment of the process that starts it, and its output is never in an error.
 The program of `ConfirmProgram` gets only the variables that the caller of the library names. Both have no terminal, and both are stopped at
-the end of their time or when they print more than 64 kB.
+the end of their time or when they print more than 64 kB. A process that such a program leaves behind when it ends by itself keeps running.
 
 ## Known limits
 

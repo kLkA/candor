@@ -96,7 +96,8 @@ impl Confirmer for ConfirmTerminal {
 /// Asks an external program. It gets the plan as JSON on standard input. Exit status 0 is a yes, and 1 is a no with the first line of its
 /// output as the reason. Everything else is an error, so it is a no too. The JSON also holds the payload, the raw input of the write.
 ///
-/// The end of the context stops the program and the processes that it started. The program has no terminal, so it cannot ask in the one of its
+/// The end of the context stops the program and the processes that it started, but not a process that is left when the program ends by itself.
+/// The program has no terminal, so it cannot ask in the one of its
 /// caller; [`ConfirmTerminal`] does that.
 pub struct ConfirmProgram {
     pub path: String,
