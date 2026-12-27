@@ -57,6 +57,34 @@ candor-approve sign plan.json --key ~/.config/candor/ana.key --as ana --for 10m 
 The question is asked on the terminal itself, so text in a pipe cannot answer it, and `candor-approve sign -` can read the plan
 from the standard input.
 
+Without `> approval.json` you see the approval itself:
+
+<!-- run: plan.json -->
+```console
+$ candor-approve sign plan.json --key ana.key --as ana --for 10m
+plan: jira add_comment (nothing is written yet)
+  as:          Ana Demo (user acc-ana) at https://demo.example
+  target:      DEMO-1: The export has no header row
+  change:      new comment: (empty) -> "The fix is in version 1.4."
+  valid until: 2030-01-02T13:00:00Z
+  hash:        87d6606c9090104cc2bfd1c4f43d85e86593d4201f0e247ff3434a6960a43880
+
+The plan also holds data for the tool, and it is not shown here.
+  service: jira, add_comment
+  as:      Ana Demo (user acc-ana) at https://demo.example
+  target:  DEMO-1: The export has no header row
+Apply this plan? Type yes: yes
+{
+  "plan": "87d6606c9090104cc2bfd1c4f43d85e86593d4201f0e247ff3434a6960a43880",
+  "by": "ana",
+  "at": "2030-01-02T12:00:00Z",
+  "expires": "2030-01-02T12:10:00Z",
+  "signature": "pRBCAdS4n9Yx3kHnA3nXvYkUHFl8gAhhM0hVQw0bGiHfUqvVNs0ZPBjH8vN0i4zq0m6mC2dT7cJkq6b8x1T1Ag=="
+}
+```
+
+The tool accepts it for this one plan, and only until `expires`.
+
 Read the lines `as`, `target` and `change`. They name the account, the thing that changes and the new value in full. Characters that
 could hide something are shown as codes: a value with a colour code or a hidden character appears as `\x1b` or `\u202e`, and a
 new line inside of a value never starts a line of the plan.
@@ -212,7 +240,7 @@ A tool makes a `Plan`, shows `plan.text()`, and gives the plan to `apply` with t
 makes the write, a `Confirmer` that says yes or no, and a `Ledger` that remembers which plans ran. `apply` refuses a plan that was
 changed, is too old, ran before, belongs to another account, or whose target changed, also when that happens while the person thinks.
 `apply` does not look into the payload: the `Target` must refuse a plan that shows something else than its payload does.
-[note.rs](../crates/candor/examples/note.rs) shows all of this in one file.
+[note.rs](../crates/candor/examples/note.rs) shows all of this in one file, and [library.md](library.md) has the rules and the reasons.
 
 There are three confirmers: `ConfirmTerminal` asks in the terminal, `ConfirmProgram` asks a program such as `candor-confirm`, and
 `ConfirmApproval` checks a signed approval. A function works too:

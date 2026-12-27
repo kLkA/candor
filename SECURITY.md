@@ -31,6 +31,27 @@ In the library, the program of `command_token` gets the whole environment of the
 The program of `ConfirmProgram` gets only the variables that the caller of the library names. Both have no terminal, and both are stopped at
 the end of their time or when they print more than 64 kB. A process that such a program leaves behind when it ends by itself keeps running.
 
+## How the answer is protected
+
+**The settings.** Only a file names the keys that count: `/etc/candor/settings.json`, then `~/.config/candor/settings.json`. A flag or
+a variable would be simple, but an AI agent sets both and could name `/usr/bin/true`. The home folder comes from the user database,
+because the caller also sets `HOME`. Root can own the file in `/etc`, and it wins, so a file in the home folder cannot weaken it. The
+owner and the mode of each folder above the file count too. A bad file stops every write.
+
+**The waiting folder.** `candor-confirm` holds a lock on its question, and the system frees the lock when the process ends in any way.
+So you never see a question whose asker is gone. `candor-approve wait` holds a lock too, and without it the answer is a no at once. An
+answer that was there before the question is deleted. Who can write to the folder, but does not have the key, can say no and cannot
+say yes.
+
+**The signature.** It covers fixed lines and not JSON, because JSON has many forms for the same value. The lines are the domain
+`candor approval v1`, the hash, the name, and both times in UTC. The domain keeps a signature that the key made for another purpose
+from being an approval. `sign` checks that the hash fits the content that you read. A bad approval is an error and not a no: the
+plan stays usable, and you can sign again.
+
+**The text of a plan.** Every value is treated as foreign. Controls, marks of direction and characters without a width are shown as
+`\x1b`, `\u202e` or `\n`, and a tab is shown too. The joiner and the picture sign of an emoji stay only inside an emoji. A value of
+several lines has a sign before each line, and a quote inside a value is `\"`, so a value cannot look like a line of the plan.
+
 ## Known limits
 
 A plan has a payload, the input of the write for the tool. The question does not show it, only that it is there. Everybody can make a plan with a
