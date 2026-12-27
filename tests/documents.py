@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, "target", "debug")
@@ -123,15 +124,20 @@ def seal(plan):
     return plan
 
 
-def in_terminal(program, args, home):
-    """Runs a program in a terminal of its own, where somebody types yes. Gives the output and the exit status."""
+def in_terminal(program, args, home, before=b"", answer=b"yes"):
+    """Runs a program in a terminal of its own, where somebody types an answer, and maybe something before the question. Gives the output and the
+    exit status."""
     child, terminal = pty.fork()
     if child == 0:
         try:
+            if before:
+                time.sleep(0.5)
             os.chdir(home)
             os.execve(os.path.join(BIN, program), [program, *args], {"HOME": home, "PATH": home, "LANG": "C.UTF-8"})
         finally:
             os._exit(127)
+    if before:
+        os.write(terminal, before)
     out, answered = b"", False
     while True:
         try:
@@ -142,7 +148,7 @@ def in_terminal(program, args, home):
             break
         out += part
         if not answered and out.endswith(b"Type yes: "):
-            os.write(terminal, b"yes\n")
+            os.write(terminal, answer + b"\n")
             answered = True
     os.close(terminal)
     return out.decode().replace("\r\n", "\n"), os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
@@ -159,11 +165,12 @@ def shown_plan(text):
     """The plan that prints the lines of the example."""
     def value(name):
         return re.search(rf"^  {name}: +(.*)$", text, re.MULTILINE)[1]
+    text = text.split("\nThe plan also")[0]
     service, action = re.search(r"^plan: (\S+) (\S+) ", text, re.MULTILINE).groups()
     name, kind, who, site = re.fullmatch(r"(.*) \((\S+) (\S+)\) at (\S+)", value("as")).groups()
     field, to = re.fullmatch(r'(.*): \(empty\) -> "(.*)"', value("change")).groups()
     return {"service": service, "account": {"id": who, "name": name, "kind": kind, "site": site}, "action": action, "target": value("target"),
-            "changes": [{"field": field, "from": "", "to": to}], "basis": {"status": "x"}, "payload": None, "created": "", "expires": "", "nonce": "x", "hash": ""}
+            "changes": [{"field": field, "from": "", "to": to}], "basis": {"status": "x"}, "payload": {"key": "DEMO-1"}, "created": "", "expires": "", "nonce": "x", "hash": ""}
 
 
 def examples():
@@ -190,6 +197,9 @@ def examples():
     out, status = in_terminal("candor-approve", ["sign", "plan.json", "--key", "ana.key", "--as", "ana"], home)
     if status:
         bad("docs/guide.md", f"the hash of the recipe is wrong:\n{out}")
+    out, status = in_terminal("candor-approve", ["sign", "plan.json", "--key", "ana.key", "--as", "ana"], home, before=b"yes\nyes\n", answer=b"no")
+    if status != 1 or "the person did not type yes" not in out:
+        bad("docs/guide.md", f"a yes that was typed before the question counts:\n{out}")
     shutil.rmtree(home)
 
 

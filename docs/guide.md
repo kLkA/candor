@@ -41,13 +41,20 @@ Use the same name with `--as`.
 candor-approve sign plan.json --key ~/.config/candor/ana.key --as ana --for 10m > approval.json
 ```
 
-`sign` checks that the plan fits its hash and is not too old, shows it, and asks in the terminal. Only the word `yes` is a yes.
+`sign` checks that the plan fits its hash and is not too old, shows it, and asks in the terminal. Only the word `yes` is a yes, and only when you type it after the question.
 The question is asked on the terminal itself, so text in a pipe cannot answer it, and `candor-approve sign -` can read the plan
 from the standard input.
 
 Read the lines `as`, `target` and `change`. They name the account, the thing that changes and the new value in full. Characters that
 could hide something are shown as codes: a value with a colour code or a hidden character appears as `\x1b` or `\u202e`, and a
 new line inside of a value never starts a line of the plan.
+
+The service, the account and the target stand once more right above the question, because a long plan pushes its first lines off
+the screen.
+
+Most plans also hold data for the tool itself, the input of the write. It is not shown, and a line says that it is there. A tool such as
+docket compares this data with the lines that you see, and refuses a plan that shows something else. candor cannot do that, because only the
+tool understands the data. So sign plans only for tools that do it, and only when you know where the plan comes from.
 
 Without `--for` the approval works until the plan ends. This way also works when the tool runs on another computer.
 
@@ -150,8 +157,9 @@ this text in hexadecimal digits is the hash.
 ```
 
 `account` can have `kind` after `name`, and `warnings`, a list of texts, stands after `changes`. Both are left out when they are
-empty. The names in `basis` are sorted. `payload` counts as it is written, so its text in the file and in the hash must be the same. It is for the tool alone, and the person does not see it. So a tool must refuse a
-plan whose `changes` do not show what its `payload` does.
+empty. The names in `basis` are sorted. `payload` counts as it is written, so its text in the file and in the hash must be the same. It is for the tool alone, and the person does not see it. Everybody
+can make a plan with a right hash, harmless `changes` and a harmful `payload`. So the tool must compare the two before it writes, and refuse a
+plan whose `target`, `changes` or `warnings` do not show what the `payload` does.
 
 ## Files on your computer
 
@@ -190,6 +198,7 @@ belong to you or to root, and nobody else may be able to write there. The folder
 A tool makes a `Plan`, shows `plan.text()`, and gives the plan to `apply` with three things: a `Target` that reads the state again and
 makes the write, a `Confirmer` that says yes or no, and a `Ledger` that remembers which plans ran. `apply` refuses a plan that was
 changed, is too old, ran before, belongs to another account, or whose target changed, also when that happens while the person thinks.
+`apply` does not look into the payload: the `Target` must refuse a plan that shows something else than its payload does.
 [note.rs](../crates/candor/examples/note.rs) shows all of this in one file.
 
 There are three confirmers: `ConfirmTerminal` asks in the terminal, `ConfirmProgram` asks a program such as `candor-confirm`, and

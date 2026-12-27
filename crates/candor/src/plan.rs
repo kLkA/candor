@@ -38,7 +38,9 @@ pub struct Plan {
     pub warnings: Vec<String>,
     /// The state of the target that the plan was made for.
     pub basis: BTreeMap<String, String>,
-    /// The input of the write as a JSON text, for the client that made the plan.
+    /// The input of the write as a JSON text, for the client that made the plan. [`Plan::text`] does not show it, and everybody can make a plan
+    /// with a right hash. So a tool must compute from the payload what it will do, compare that with `target`, `changes` and `warnings`, and
+    /// refuse a plan that shows something else.
     pub payload: String,
     pub created: Time,
     pub expires: Time,

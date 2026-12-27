@@ -71,14 +71,14 @@ expect 22 'nobody waits for plans' docket --demo apply "$hash"
 
 # Step 3 and 4.
 for answer in no yes; do
-    in_terminal "$answer" candor-approve wait --key "$key" --as ana >"$tmp/wait" 2>&1 &
-    until grep -q 'waiting for plans' "$tmp/wait"; do sleep 0.1; done
+    in_terminal "$answer" candor-approve wait --key "$key" --as ana >"$tmp/wait-$answer" 2>&1 &
+    until grep -qs 'waiting for plans' "$tmp/wait-$answer"; do sleep 0.1; done
     if [ "$answer" = no ]; then
         expect 22 'the person did not type yes' docket --demo apply "$hash"
     else
         expect 0 'done: add_comment DEMO-1' docket --demo apply "$hash"
     fi
-    grep -qF 'new comment: (empty) -> "The fix is in version 1.4."' "$tmp/wait"
+    grep -qF 'new comment: (empty) -> "The fix is in version 1.4."' "$tmp/wait-$answer"
     pkill -INT candor-approve
     wait || true
 done

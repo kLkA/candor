@@ -2,7 +2,7 @@
 //!
 //! Run `cargo run --example note -- "buy bread"`.
 
-use candor::{apply, files, refuse, Account, Change, Code, ConfirmTerminal, Ctx, Guard, Plan, PlanOptions, Result, Store, Target};
+use candor::{apply, files, json, refuse, Account, Change, Code, ConfirmTerminal, Ctx, Guard, Plan, PlanOptions, Result, Store, Target};
 use std::collections::BTreeMap;
 
 const FILE: &str = "note.txt";
@@ -23,7 +23,14 @@ fn basis() -> Result<BTreeMap<String, String>> {
 /// The write of one plan.
 struct Note<'a> {
     me: Account,
-    new: &'a str,
+    plan: &'a Plan,
+    new: String,
+}
+
+impl<'a> Note<'a> {
+    fn of(plan: &'a Plan) -> Result<Note<'a>> {
+        Ok(Note { me: me(), plan, new: json::parse(&plan.payload)?.text().into() })
+    }
 }
 
 impl Target for Note<'_> {
@@ -34,6 +41,10 @@ impl Target for Note<'_> {
         &self.me
     }
     fn basis(&mut self, _: &Ctx) -> Result<BTreeMap<String, String>> {
+        // The person saw the changes and not the payload, so both must say the same.
+        if self.plan.target != FILE || self.plan.changes.len() != 1 || self.plan.changes[0].to != self.new {
+            return Err(refuse(Code::PlanUnusable, "write the note", "the plan does not show what it would write", "make a new plan").into());
+        }
         basis()
     }
     fn write(&mut self, _: &Ctx) -> Result<()> {
@@ -49,7 +60,7 @@ fn change(new: &str) -> Result<()> {
     let plan = draft.seal(&PlanOptions::default(), &new.into())?;
     let (ask, ledger) = (ConfirmTerminal::default(), Store::new(".note-plans"));
     let guard = Guard { confirm: Some(&ask), ledger: &ledger, now: None };
-    apply(&Ctx::of_program(), &plan, &mut Note { me: me(), new }, &guard)
+    apply(&Ctx::of_program(), &plan, &mut Note::of(&plan)?, &guard)
 }
 
 fn main() {

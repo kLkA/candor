@@ -12,7 +12,8 @@ use std::time::Duration;
 pub trait Target {
     fn service(&self) -> &str;
     fn account(&self) -> &Account;
-    /// Reads the state of the target again, with the same keys as [`Plan::basis`].
+    /// Reads the state of the target again, with the same keys as [`Plan::basis`]. [`apply`] does not look into the payload, so this is also the
+    /// place to refuse a plan whose target, changes or warnings are not what its payload does.
     fn basis(&mut self, ctx: &Ctx) -> Result<BTreeMap<String, String>>;
     /// Sends the write, and keeps the result. It gives a refusal with `OutcomeUnknown` when the write may have landed.
     fn write(&mut self, ctx: &Ctx) -> Result<()>;

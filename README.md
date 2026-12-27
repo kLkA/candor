@@ -67,6 +67,10 @@ plan: jira add_comment (nothing is written yet)
   valid until: 2030-01-02T13:00:00Z
   hash:        87d6606c9090104cc2bfd1c4f43d85e86593d4201f0e247ff3434a6960a43880
 
+The plan also holds data for the tool, and it is not shown here.
+  service: jira, add_comment
+  as:      Ana Demo (user acc-ana) at https://demo.example
+  target:  DEMO-1: The export has no header row
 Apply this plan? Type yes: yes
 {
   "plan": "87d6606c9090104cc2bfd1c4f43d85e86593d4201f0e247ff3434a6960a43880",

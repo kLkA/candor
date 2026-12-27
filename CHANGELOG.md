@@ -12,6 +12,9 @@ The first public version. candor moved from Go to Rust.
 - `candor-approve new`, `sign` and `version` work as before. Plans, keys, approvals and saved plans of 0.0.1 work too.
 - `candor-approve` refuses a key file that is a link, that others can open, or that belongs to another user.
 - `candor-approve version --json` has the key `rust` in place of `go`.
+- The question shows the service, the account and the target again right above the answer, and says when a plan holds data that is not shown.
+- A yes that was typed before the question does not count.
+- The sign that makes a picture (U+FE0F) is shown as a code when it does not follow a picture or belong to a key such as 1️⃣.
 - An installer for macOS and Linux, and a release with checksums and an attestation for four kinds of computer.
 - The library is in the crates `candor`, `candor-http` and `candor-host`. `candor-host` describes a tool and its dialogs to a program that
   shows several tools. [docs/host.md](docs/host.md) has the messages.

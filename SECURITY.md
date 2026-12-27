@@ -23,7 +23,7 @@ Only the newest version gets corrections.
 - `candor-confirm` and `candor-approve wait` meet in the folder `~/.local/state/candor/waiting`, which only you can open. Links and files of
   other users in it are refused.
 - A yes is always signed. It covers the hash of the whole plan, your name, the time and the end. The answer of `wait` works for one minute.
-- The question names the service, the account, the target and the whole change. Control characters, marks of direction and characters
+- The question names the service, the account, the target and the whole change. The first three stand again right above the answer. Control characters, marks of direction and characters
   without a width are shown as codes.
 - That a plan runs once is the work of the tool that applies it. The library does it with a note on the disk.
 
@@ -32,6 +32,11 @@ The program of `ConfirmProgram` gets only the variables that the caller of the l
 the end of their time or when they print more than 64 kB.
 
 ## Known limits
+
+A plan has a payload, the input of the write for the tool. The question does not show it, only that it is there. Everybody can make a plan with a
+right hash whose changes look harmless and whose payload does something else, and a person would say yes to it. candor cannot find that, because
+only the tool understands its payload. **A tool must compare the payload with the target, the changes and the warnings before it writes, and
+refuse a plan that does not match.** docket does it for every plan. A tool that does not do it must not take plans from others.
 
 A program that runs as the same system user can:
 

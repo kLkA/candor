@@ -1,9 +1,11 @@
+use crate::clean::line;
 use crate::ctx::Ctx;
 use crate::plan::Plan;
 use crate::program::{self, Failure};
 use crate::refusal::{Error, Result};
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::fd::AsRawFd;
 use std::sync::mpsc::channel;
 
 /// The decision about one plan.
@@ -38,7 +40,25 @@ impl<F: Fn(&Ctx, &Plan) -> Result<Answer> + Send + Sync> Confirmer for F {
 /// The two sides of a terminal.
 pub type Terminal = (Box<dyn Read + Send>, Box<dyn Write + Send>);
 
-/// Shows the plan and asks a person. Only the full word "yes" is a yes.
+/// The plan with what a person needs again before the answer. A long plan pushes its first lines off the screen, so the service, the account and
+/// the target stand at the end too.
+fn question(plan: &Plan) -> String {
+    let brief = |text: String| {
+        let text = line(&text);
+        match text.char_indices().nth(150) {
+            Some((end, _)) => format!("{}...", &text[..end]),
+            None => text,
+        }
+    };
+    let mut out = plan.text() + "\n";
+    if !matches!(plan.payload.as_str(), "" | "null") {
+        out += "The plan also holds data for the tool, and it is not shown here.\n";
+    }
+    let service = brief(format!("{}, {}", plan.service, plan.action));
+    out + &format!("  service: {service}\n  as:      {}\n  target:  {}\n", brief(plan.account.to_string()), brief(plan.target.clone()))
+}
+
+/// Shows the plan and asks a person. Only the full word "yes" is a yes, and only when it is typed after the question.
 #[derive(Default)]
 pub struct ConfirmTerminal {
     /// Gives the terminal in a test. None opens /dev/tty, so text in a pipe cannot answer the question.
@@ -47,6 +67,9 @@ pub struct ConfirmTerminal {
 
 fn terminal() -> Option<Terminal> {
     let tty = OpenOptions::new().read(true).write(true).open("/dev/tty").ok()?;
+    // What a person typed before the question is no answer to it.
+    // SAFETY: the descriptor belongs to the file, which is open.
+    unsafe { libc::tcflush(tty.as_raw_fd(), libc::TCIFLUSH) };
     Some((Box::new(tty.try_clone().ok()?), Box::new(tty)))
 }
 
@@ -55,7 +78,7 @@ impl Confirmer for ConfirmTerminal {
         let Some((from, mut to)) = self.open.as_ref().map_or_else(terminal, |open| open()) else {
             return Err(Error::other("there is no terminal to ask in; a person must apply the plan in a terminal, or sign an approval"));
         };
-        write!(to, "{}\nApply this plan? Type yes: ", plan.text()).and_then(|()| to.flush()).map_err(|_| Error::other("the terminal does not show the plan"))?;
+        write!(to, "{}Apply this plan? Type yes: ", question(plan)).and_then(|()| to.flush()).map_err(|_| Error::other("the terminal does not show the plan"))?;
         let (send, answer) = channel();
         std::thread::spawn(move || {
             let mut raw = Vec::new();
@@ -160,5 +183,40 @@ mod tests {
         for open in [|| None, || Some((Box::new(std::io::empty()) as Box<dyn Read + Send>, Box::new(std::io::sink()) as Box<dyn Write + Send>))] {
             assert!(ConfirmTerminal { open: Some(Box::new(open)) }.confirm(&Ctx::background(), &plan()).is_err());
         }
+    }
+
+    /// What a person sees who confirms this plan.
+    fn screen(p: &Plan) -> String {
+        let screen = Screen::default();
+        let shown = screen.clone();
+        let c = ConfirmTerminal { open: Some(Box::new(move || Some((Box::new(&b"no\n"[..]), Box::new(screen.clone()))))) };
+        c.confirm(&Ctx::background(), p).unwrap();
+        let raw = shown.0.lock().unwrap().clone();
+        String::from_utf8(raw).unwrap()
+    }
+
+    #[test]
+    fn the_question_says_that_there_is_more() {
+        const MORE: &str = "The plan also holds data for the tool, and it is not shown here.";
+        let mut p = plan();
+        assert!(screen(&p).contains(MORE));
+        for empty in ["null", ""] {
+            p.payload = empty.into();
+            assert!(!screen(&p).contains(MORE));
+        }
+    }
+
+    #[test]
+    fn a_long_plan_does_not_hide_who_and_where() {
+        let mut p = plan();
+        p.service = "wrong\x1b[2Kservice".into();
+        p.changes = vec![crate::Change::new("text", "", "harmless\n".repeat(500))];
+        let shown = screen(&p);
+        let end: Vec<&str> = shown.lines().rev().take(4).collect();
+        assert_eq!(end, ["Apply this plan? Type yes: ", "  target:  x", "  as:      Alice (u1) at https://example.com", "  service: wrong\\x1b[2Kservice, set"]);
+        // A value that is long itself does not push the others away.
+        p.target = "t".repeat(5000);
+        let shown = screen(&p);
+        assert!(shown.ends_with(&format!("  target:  {}...\nApply this plan? Type yes: ", "t".repeat(150))));
     }
 }
