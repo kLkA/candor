@@ -1,19 +1,26 @@
 # Changelog
 
-The form follows [Keep a Changelog](https://keepachangelog.com), and the versions follow semantic versioning. What can
-change before v1.0.0 is in the README under "Versions".
+The form follows [Keep a Changelog](https://keepachangelog.com), and the versions follow semantic versioning. Before 0.1.0 every version
+can change a command or the library, and this file names each change.
 
-## Unreleased
+## 0.0.2 - 2026-12-27
 
-- `describe` and `dialog`: a program that shows several tools to a person can list the profiles of a tool and ask for a login in its own window.
-  `cli.DescribeCommand` and `cli.DialogCommand` add the two commands, `dialog.Ask` asks the same steps in the terminal, and `dialogtest` is a
-  host for tests. [docs/host.md](docs/host.md) has the contract.
-- The settings file can name another program that confirms for each profile, under `profiles`. `cli.Call.ConfirmerFor` uses it.
-- `cli.Command.Waits`: `--timeout` does not end a command that waits for a person.
+The first public version. candor moved from Go to Rust.
+
+- `candor-confirm` is new. A tool that asks a program before a write, such as docket, can name it in its settings.
+- `candor-approve wait` is new. It shows the plans that tools give to `candor-confirm`, and sends the signed answer.
+- `candor-approve new`, `sign` and `version` work as before. Plans, keys, approvals and saved plans of 0.0.1 work too.
+- `candor-approve` refuses a key file that is a link, that others can open, or that belongs to another user.
+- `candor-approve version --json` has the key `rust` in place of `go`.
+- An installer for macOS and Linux, and a release with checksums and an attestation for four kinds of computer.
+- The library is in the crates `candor`, `candor-http` and `candor-host`. `candor-host` describes a tool and its dialogs to a program that
+  shows several tools. [docs/host.md](docs/host.md) has the messages.
+- `ConfirmProgram` always gets the whole environment for its program from the caller, so it passes on no variable by accident.
+- Not in this version: the frame for the commands of a program (`cli`), the tests for documents (`clitest`) and the example `notes`.
 
 ## 0.0.1 - 2026-12-26
 
-The first version.
+The first version, in Go. It was not public.
 
 - Refusals with a closed list of 20 codes, their exit statuses and a retry advice.
 - Plans with a hash, an end and a basis, and `Apply`, which runs a plan once.

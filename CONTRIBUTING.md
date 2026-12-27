@@ -4,27 +4,27 @@ Open an issue before a large change. A small correction can come as a pull reque
 
 ## Before a pull request
 
-You need Go 1.27. Go from 1.21 on gets the version of `go.mod` by itself.
+You need Rust 1.86 or newer with `rustfmt` and `clippy`, a C compiler for the crate `ring`, and Python 3.9 or newer.
 
 ```sh
-gofmt -l .        # prints nothing
-go vet ./...
-go test -race ./...
-golangci-lint run # version 2.14
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --all-features --locked
+python3 tests/install.py
+cargo build --locked && python3 tests/documents.py
+shellcheck install.sh tests/with-docket.sh
 ```
 
-CI also runs `govulncheck`, which looks for known weaknesses in Go and in the dependencies.
-
 - Write the test first, and see it fail.
-- The tests of the completion ask bash, zsh and fish, and skip a shell that is not installed. `REQUIRE_SHELLS=1` makes that a
-  failure, as in CI.
-- The examples in the documents and the picture `docs/demo.svg` are real output. After a change of an output run `UPDATE_DOCS=1 go test ./examples/...` and read
-  the difference.
-- The version stands in `version.go`. A test names the other files that must follow.
+- The examples in the documents are real output. `tests/documents.py` runs them and names each difference. It also checks the links, the
+  version, the commands and the Rust code in the documents.
+- [tests/with-docket.sh](tests/with-docket.sh) runs the steps of the guide with docket and its invented tracker. It writes settings into the
+  home folder, so it runs only in a container or on another computer for tests. candor does not depend on docket, and nothing else needs it.
+- The version stands in `Cargo.toml`, once for all crates. `tests/documents.py` names the other files that must follow.
+- After a change of the dependencies run `cargo fetch --locked` and `python3 tests/licenses.py --write`.
 - Add a line to [CHANGELOG.md](CHANGELOG.md) when a user can see the change.
-- The base has no dependency outside the standard library. This stays so.
-- A part goes into the base only when two clients need it in the same form. Say in the pull request which ones.
 - The list of refusal codes is closed. A new code needs a cause that several services have.
-- Do not put a real token, name or address into a test. Use invented data.
+- The form of a plan and of an approval is used by other programs, so it does not change.
+- Do not put a real token, key, name or address into a test. Use invented data.
 
 Your contribution is under the MIT license of this project.

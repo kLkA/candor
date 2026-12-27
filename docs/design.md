@@ -20,37 +20,21 @@ Writes are worse: the caller sees what happened only after it happened.
 
 ## The parts
 
-| Part | Content |
+| Crate | Content |
 |---|---|
-| `candor` | `Refusal`, `Plan`, `Apply`, `Confirmer`, `Approval`, `Ledger`, `Store`, `Secret`, `Report` |
-| `candor/httpapi` | an HTTP client: late read of the token, timeout, size limit, no redirect to another origin, no token in an error |
-| `candor/cli` | commands, flags, text and JSON output, exit codes, the settings file for confirmations, the commands for saved plans |
-| `candor/cmd/candor-approve` | makes a key, shows a plan and signs an approval |
-| `candor/clitest` | runs the commands that stand in a Markdown file and compares the output |
-| `examples/notes` | a complete third service in one small package; it proves that the base needs no change |
+| `candor` | refusals, plans, `apply`, the confirmers, approvals, saved plans, secrets, a report of what an account can do |
+| `candor-http` | an HTTP client: late read of the token, timeout, size limit, no redirect to another origin, no token in an error |
+| `candor-host` | the description of a tool and its dialogs, for a host program |
+| `candor-approve` | the programs `candor-approve` and `candor-confirm` |
 
-A tool is a Go library first. Its CLI calls only the exported API, and `--json` prints the types that
-the API returns.
-
-## One repository per tool
-
-The base and each tool live in their own repositories. A part goes into the base only when at least two clients need it in
-the same form. A consumer that needs one service downloads
-one client and the base, and each tool has its own releases. The cost is one more step when the base changes:
-release the base first, then raise its version in the tools. If the base starts to change with every
-tool change, one repository is the better choice.
-
-## Releases
-
-The clients name a released version of the base in `go.mod`. A `replace` to a folder beside the repository would work only for
-its author. To change the base and a client together, use a workspace file outside both repositories (`go work init ./candor
-./client`).
+A tool that makes no HTTP call does not build the parts for it. There are no async functions and no macros, and the only outside crates of
+`candor` are `ring` for SHA-256 and Ed25519, and `libc`.
 
 ## The write, step by step
 
-1. `Plan`: read the target, check the rights, compute the change, save the state that was seen (the
+1. Plan: read the target, check the rights, compute the change, save the state that was seen (the
    *basis*), and compute a SHA-256 hash over all of it.
-2. `Apply`: check the hash, the age, the service and the account of the plan.
+2. Apply: check the hash, the age, the service and the account of the plan.
 3. Read the basis again. A difference is `target_changed`.
 4. Ask the `Confirmer`. It gets the whole plan. No answer is a no. The question ends when the plan ends.
 5. Check the age and read the basis once more, because a person may need hours to answer.
@@ -63,40 +47,49 @@ for these actions, so a change in that gap is not seen.
 
 ## Who may confirm
 
-A flag or a variable that names the confirming program would be simple. But the caller sets both, so an AI agent could name
+A flag or a variable that names the confirming program would be simple. But the caller of a tool sets both, so an AI agent could name
 `/usr/bin/true` and confirm its own write.
 
-- **The settings file is the only place.** `cli` looks for `/etc/<program>/settings.json`, then for
-  `~/.config/<program>/settings.json`. The home folder comes from the user database, because the caller also sets `HOME` and
-  `XDG_CONFIG_HOME`. Root can own the file in `/etc`, and it wins, so a file in the home folder cannot weaken it.
+- **A settings file is the only place.** `candor-confirm` looks for `/etc/candor/settings.json`, then for `~/.config/candor/settings.json`.
+  The home folder comes from the user database, because the caller also sets `HOME`. Root can own the file in `/etc`, and it wins, so a file
+  in the home folder cannot weaken it. A tool with a file of its own should do the same: `files::home` and `files::trusted` are there for it.
 - **The owner and the mode of each folder above the file count too.** Who can write to a folder can replace a file in it.
-- **A bad file stops every write.** To go on with the terminal would hide the error, and it would be weaker than what the
-  person wrote.
-- **The folder is a field of `cli.Env`, and not a flag.** The author of a program sets it in code, for a test or for a product
-  with its own place.
-- **The confirming program gets a fixed environment.** With the `PATH` of the caller a script could start another program with
-  the same name, and that one could say yes.
-- **There is one file for the program and the keys.** Two files would need the same check twice, and they answer the same
-  question.
+- **A bad file stops every write.** To go on without it would be weaker than what the person wrote.
+- **`ConfirmProgram` gives its program a fixed environment.** With the `PATH` of the caller a script could start another program with the
+  same name, and that one could say yes.
 
-It protects from a mistake and from a program that follows the rules. It does not separate two programs of the same system
-user. That needs a process of its own with the token and the ledger, and rules of the operating system that this library cannot
-check. So the library gives the parts for such a service, and it does not try to be one.
+It protects from a mistake and from a program that follows the rules. It does not separate two programs of the same system user. That
+needs a process of its own with the token and the ledger, and rules of the operating system that this library cannot check.
+
+## How `candor-confirm` asks
+
+A program that confirms has no terminal, because it runs in a session of its own: the end of the time must stop it with everything it
+started. So the question goes to `candor-approve wait`, which a person runs in a terminal of their own. The two meet in a folder that only
+the user can open.
+
+- **`candor-confirm` writes the plan into a file and holds a lock on it.** The system frees the lock when the process ends in any way, also
+  when it is killed. So the person never sees a question whose asker is gone.
+- **`candor-approve wait` holds a lock too.** Without it `candor-confirm` says no at once, because a wait for nobody would look like a
+  program that hangs. The no does not use up the plan.
+- **The answer is a signed approval, and only a no is without a signature.** It works for one minute. The folder is only the way: who can write
+  there, but does not have the key, can say no and cannot say yes.
+- **An answer that was there before the question is deleted.**
+- **Links and files of other users are refused,** and so is a folder that others can open.
+- **There is no server and no port.** Files and locks work in every shell, and nothing stays when the two programs end.
 
 ## A signed approval
 
 The person can be away from the computer, and then a terminal and a window are of no use.
 
-- **An approval is a `Confirmer`.** `Apply` did not change. The checks of the age, the account and the target before and
+- **An approval is a `Confirmer`.** `apply` knows nothing about it. The checks of the age, the account and the target before and
   after the answer hold for it too, and the ledger lets the plan run once.
 - **It is bound to the hash of the plan.** The hash covers the service, the account, the change and a nonce, so the
   approval needs none of them. A list of used approvals is not needed, because the plan itself runs once.
 - **The signature covers fixed lines and not JSON.** JSON has many forms for the same value. The lines are the domain
   `candor approval v1`, the hash, the name, and both times in UTC. The values cannot hold a new line. The domain keeps a
   signature that the key made for another purpose from being an approval.
-- **`NewApproval` takes the plan and not a hash.** So the signer checks that the hash fits the content that the person read.
-- **Ed25519 is in the standard library**, its keys are short enough for a line in the settings, and `openssl` can write the
-  same key file. `Verifier` is the place for another kind.
+- **`Approval::sign` takes the plan and not a hash.** So the signer checks that the hash fits the content that the person read.
+- **The key is Ed25519.** The public key is short enough for a line in the settings, and `openssl` can write the same key file.
 - **A bad approval is an error and not a no.** The plan stays usable, and the person can sign again.
 
 The hash proves that a plan was not changed by accident. It does not prove who made it, because everybody can compute it. So
@@ -104,9 +97,9 @@ each client compares what a plan shows with its payload before the write, and re
 
 ## The text of a plan
 
-A plan can come from another computer, and a person decides after reading it. So `Plan.Text` treats every value as foreign.
+A plan can come from another computer, and a person decides after reading it. So `Plan::text` treats every value as foreign.
 
-- **Every value goes through `Line`.** It shows controls, marks of direction and characters without a width as `\x1b`,
+- **Every value goes through `line`.** It shows controls, marks of direction and characters without a width as `\x1b`,
   `\u202e` or `\n`. A tab is shown too, because it can move text out of its place.
 - **The joiner and the picture sign of an emoji stay inside an emoji.** Everywhere else they are shown, also in the few scripts
   that use a joiner. There the text is harder to read, but nothing is hidden.
@@ -122,18 +115,14 @@ A plan can come from another computer, and a person decides after reading it. So
   value are known. `conflict` is the answer of the service. A read can also give it.
 - **`too_large` is a code of its own**, because the caller can correct it without a person: a shorter text, a smaller file, or
   a smaller range.
-- **There is one function for a refusal**, `Refuse`. A client wraps it in five lines to add the name of its service. A second
-  function in the base for that would be one more way to do the same.
 - **The list of codes is closed, and there is no registry.** A code is useful only when a caller of any tool knows it. What
   only one service has stays in `service_code`.
-- **`Ledger.Begin` gets the end of the plan.** After that time the plan cannot run, so a ledger can forget that it is done.
+- **`Ledger::begin` gets the end of the plan.** After that time the plan cannot run, so a ledger can forget that it is done.
   Without the end a store must keep each note for ever or guess.
 - **The store never removes a started or uncertain plan by itself**, and it keeps the text. A person needs it to look at the
-  target. `Discard` leaves a note until the end of the plan, so a copy of the plan does not run from this folder. The note appears in one
+  target. `discard` leaves a note until the end of the plan, so a copy of the plan does not run from this folder. The note appears in one
   step, so a crash cannot leave a plan as started that never ran.
-- **`Discard` and `DiscardChecked` are two methods.** `Discard(hash, true)` would not say what the caller promises.
-- **The confirmers have one start of the name**: `ConfirmTerminal`, `ConfirmProgram`, `ConfirmApproval`, `ConfirmFunc`. So
-  `candor.ConfirmProgram` and `cli.Program` are easy to tell apart.
+- **`discard` and `discard_checked` are two methods.** `discard(hash, true)` would not say what the caller promises.
 - **No automatic retry.** The refusal carries the wait. The caller decides.
 - **Text and JSON refusals go to stderr**, results go to stdout. A pipe never gets a refusal as data.
 - **The confirmation reads the terminal device**, not standard input, so piped text cannot answer it.
@@ -142,6 +131,6 @@ A plan can come from another computer, and a person decides after reading it. So
 - **A program that confirms or prints a token runs in its own session.** So the end of the time stops also the
   processes that it started. The price is that it cannot use the terminal of the caller. For a confirmation `ConfirmTerminal` is
   there for that, and a keychain asks in a window. Both programs run through one function, which also limits the output.
-- **A plan lives one hour** by default, and `PlanOptions.Life` changes it. A long life is safe for the target, because
-  `Apply` reads the target again. It is a setting because some people answer after hours. The file of a plan holds the text of the write, so it is
+- **A plan lives one hour** by default, and `PlanOptions::life` changes it. A long life is safe for the target, because
+  `apply` reads the target again. It is a setting because some people answer after hours. The file of a plan holds the text of the write, so it is
   readable only by its owner and is deleted after a successful write.

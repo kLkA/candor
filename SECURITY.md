@@ -14,22 +14,31 @@ Only the newest version gets corrections.
 - A signed approval that counts for another plan, another person or after its end.
 - A settings file that is used although another user can change it.
 - A plan whose text hides something from the person who reads it.
+- A private key that leaves its file.
 
-## What a started program gets
+## What the programs do
 
-- **The program that prints the token** gets the whole environment of the process that starts it, also `PATH`. So the caller of a
-  command has an influence on it. It gets nothing on standard input and has no terminal. It is stopped after two minutes, or
-  when it prints more than 64 kB. Its output is never in an error.
-- **The program that confirms**, when the settings file names it, gets only `PATH`, `HOME`, `USER` and `LOGNAME` with fixed
-  values. In Go, `ConfirmProgram.Env` and `ConfirmProgram.Hide` decide. It is stopped at the end of the plan, or when it
-  prints more than 64 kB.
+- They make no network connection and start no other program.
+- `candor-approve` reads the key file and the plan, and writes the new key file. `sign` prints the approval and stores nothing.
+- `candor-confirm` and `candor-approve wait` meet in the folder `~/.local/state/candor/waiting`, which only you can open. Links and files of
+  other users in it are refused.
+- A yes is always signed. It covers the hash of the whole plan, your name, the time and the end. The answer of `wait` works for one minute.
+- The question names the service, the account, the target and the whole change. Control characters, marks of direction and characters
+  without a width are shown as codes.
+- That a plan runs once is the work of the tool that applies it. The library does it with a note on the disk.
+
+In the library, the program of `command_token` gets the whole environment of the process that starts it, and its output is never in an error.
+The program of `ConfirmProgram` gets only the variables that the caller of the library names. Both have no terminal, and both are stopped at
+the end of their time or when they print more than 64 kB.
 
 ## Known limits
 
 A program that runs as the same system user can:
 
-- copy a plan to another state folder. There the plan can run again, also one that was done or discarded, and an approval counts
-  again until it ends;
-- read the token, change the settings in the home folder, or type the yes in a terminal that it opened.
+- read your private key, when nothing else protects the file, and sign with it;
+- change the settings in your home folder, or type the yes in a terminal that it opened;
+- copy a plan of a tool to another state folder. There the plan can run again, and an approval counts again until it ends;
+- read the token of the tool and call the service without any plan.
 
-The README says what to do when you need more.
+So give an approval a short life with `--for`. When you need more, run the agent as another user or in a container, and keep the key where it
+cannot read it.

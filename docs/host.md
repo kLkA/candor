@@ -7,8 +7,8 @@ authors of both. The version of the contract is 1.0.
 A login of a tool is called a **profile**. It has a name, and a tool can have many. Its secret stays with the tool, in the keychain of the computer.
 There is no message that gives it back.
 
-The Go packages are `candor/describe` (the types and the check), `candor/dialog` (the runners for a host and for the terminal) and
-`candor/dialog/dialogtest` (a host for tests). [host.schema.json](host.schema.json) has the messages as a JSON Schema.
+The crate `candor-host` has the types and the check in `describe`, the runners for a host and for the terminal in `dialog`, and, with the
+feature `testing`, a host for tests in `dialog::testing`. [host.schema.json](host.schema.json) has the messages as a JSON Schema.
 
 ## What a tool is: describe
 
@@ -46,7 +46,7 @@ is refused.
    comment.
 3. The attributes are the geometry, `fill`, `stroke` and its settings, and `role`. The colours are only `none` and `currentColor`.
 
-The host checks this again, because the text comes from another program. `describe.Icon.Check` does it in Go.
+The host checks this again, because the text comes from another program. `describe::Icon::check` does it.
 
 ## What a tool asks: dialog
 
@@ -121,11 +121,7 @@ time. A check ends after two minutes, or after the time of `--timeout`.
 
 A test should send a known text through the whole way and search for it in every file afterwards.
 
-## In Go
+## In Rust
 
-```go
-cli.DescribeCommand(func(ctx context.Context, c *cli.Call, check bool, profile string) (*describe.Tool, error) { ... })
-cli.DialogCommand(func(c *cli.Call) []dialog.Definition { ... })
-```
-
-These are two commands for `cli.Program`. The same steps can be asked in the terminal with `dialog.Ask`, so the two ways cannot differ.
+`Tool::to_json` gives the description, and `Tool::check` finds what is wrong in it. `dialog::serve` talks with the host, and `dialog::ask`
+asks the same steps in the terminal, so the two ways cannot differ. The commands `describe` and `dialog` are a part of your own program.

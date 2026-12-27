@@ -1,36 +1,26 @@
 # Refusals
 
-A refusal has a code, the cause, the next step, and if a retry makes sense. The commands here are real: a test runs them.
+A refusal is an error that explains itself. It has a code, the cause, the next step, and if a retry makes sense.
 
-A refusal for a person, and the same refusal for an agent:
+A tool prints it for a person with `text()`, and as JSON with `to_json()` for a script or an agent:
 
-<!-- run: notes --demo get 7 -->
-```console
-$ notes --demo get 7
-refused: not_visible_or_not_found
-  tried:   read the note 7
-  cause:   the note does not exist, or it belongs to another person; the service does not say which
-  next:    check the id, or ask the owner
+```text
+refused: target_changed
+  tried:   apply the plan 6e440a01495f (add_comment)
+  cause:   the target changed after the plan was made: status was "In Progress" and is "Done"
+  next:    read the target, then make a new plan
   retry:   only after the step above; the same call fails again now
-$ echo $?
-16
 ```
 
-<!-- run: notes --demo get 7 --json -->
-```console
-$ notes --demo get 7 --json
+```json
 {
-  "code": "not_visible_or_not_found",
-  "service": "notes",
-  "tried": "read the note 7",
-  "cause": "the note does not exist, or it belongs to another person; the service does not say which",
-  "next": "check the id, or ask the owner",
-  "retry": "after_change",
-  "service_code": "not_found",
-  "http_status": 404
+  "code": "target_changed",
+  "service": "jira",
+  "tried": "apply the plan 6e440a01495f (add_comment)",
+  "cause": "the target changed after the plan was made: status was \"In Progress\" and is \"Done\"",
+  "next": "read the target, then make a new plan",
+  "retry": "after_change"
 }
-$ echo $?
-16
 ```
 
 | Code | Exit | Retry | Meaning |
@@ -59,19 +49,24 @@ $ echo $?
 The list is closed. An error that only one service has does not get a code here. It is `service_refused`, and
 `service_code` carries the code of the service unchanged. So a caller needs one short table for every service.
 
-Exit status 0 is a success, and 1 is an error that is not a refusal, such as a full disk. With `--json` such an error
-is an object of the same form with the code `internal`. `retry` is one of:
+The exit status is what a program should end with: 0 is a success, and 1 is an error that is not a refusal, such as a full disk.
+`retry` is one of:
 
 - `no`: the same call gives the same answer.
 - `after_change`: do the step in `next` first.
 - `after_wait`: the same call can work later. `retry_after_seconds` is the wait, when the service gave one.
 - `check_first`: read the target first, because the write may have landed.
 
-In Go:
+`missing` names the rights that the call needs, and `granted` the ones that the token has, when the service tells them.
 
-```go
-var r *candor.Refusal
-if errors.As(err, &r) && r.Code == candor.MissingPermission {
-	fmt.Println("ask for", r.Missing)
+In Rust, `Error::code` and `Error::refusal` read it:
+
+```rust
+use candor::{Code, Error};
+
+fn explain(e: &Error) {
+    if let Some(r) = e.refusal().filter(|r| r.code == Code::MissingPermission) {
+        println!("ask for {}", r.missing.join(", "));
+    }
 }
 ```

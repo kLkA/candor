@@ -3,33 +3,48 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
+    if: ${{ !github.event.repository.private }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    env:
-      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
-          cache: false # there are no dependencies
-      - run: test -z "$(gofmt -l .)"
-      - name: go.mod has no replace
-        run: "! grep -E '^[[:space:]]*replace' go.mod"
-      - run: go vet ./...
-      - run: GOOS=windows go build ./...
-      - name: install the shells
+          persist-credentials: false
+      - run: cargo test --workspace --all-features --locked
+      - run: cargo build --locked --package candor-approve
+      - run: python3 tests/documents.py
+  oldest-rust:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version of Rust in Cargo.toml is enough
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" check --workspace --locked
+  installer:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tests/install.py
+      - name: shellcheck
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y zsh fish
-      - run: go test -race ./...
-        env:
-          REQUIRE_SHELLS: ${{ runner.os == 'Linux' && '1' || '' }}
-      - run: go test -run '^$' -fuzz FuzzClean -fuzztime 20s -fuzzminimizetime 20x .
-      - run: go test -run '^$' -fuzz FuzzPlanRoundTrip -fuzztime 20s -fuzzminimizetime 20x .
+        run: shellcheck install.sh tests/with-docket.sh
