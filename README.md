@@ -11,8 +11,7 @@ tools that a script or an AI agent runs. It has two parts:
 * a Rust library for the author of a tool: plans, confirmations, writes that run once, and errors that say
   what to do next
 
-A tool that works with candor out of the box is [docket](https://github.com/kLkA/docket), which changes tasks in a
-task tracker. Neither of the two needs the other one.
+[docket](https://github.com/kLkA/docket), which changes tasks in a task tracker, works with candor out of the box.
 
 * [User guide](docs/guide.md)
 * [Changelog](CHANGELOG.md)
@@ -127,6 +126,17 @@ danger for you, keep the key on another computer or under another user, and send
 
 `candor-confirm` asks a person of the same user on the same computer. It has no window and sends no message. It does not
 run on Windows.
+
+## Tools that complement each other
+
+This is one of a few small tools for the terminal that complement each other. Each one is useful alone, so take only the
+ones you need:
+
+* [candor](https://github.com/kLkA/candor): a person sees and confirms what a tool wants to change
+* [docket](https://github.com/kLkA/docket): read and change tasks in Jira, Vikunja, Kanboard and Linear
+* [marshal](https://github.com/kLkA/marshal): the tabs and tab groups of your browser
+
+No tool needs another one. docket can ask candor before each change, and the guide shows [how](docs/guide.md#with-docket).
 
 ## Contributing
 
