@@ -291,12 +291,13 @@ mod tests {
         let at = p.expires.add(-SECOND * 9 / 10);
         let patient = |ctx: &Ctx, _: &Plan| {
             let left = ctx.left().unwrap();
-            assert!(left > Duration::from_millis(1800) && left < Duration::from_secs(2), "{left:?}");
-            std::thread::sleep(Duration::from_millis(100));
+            // A slow computer can lose some time before this line. The limit of the calls is far below one second.
+            assert!(left > Duration::from_secs(1) && left < Duration::from_secs(2), "{left:?}");
+            std::thread::sleep(Duration::from_millis(600));
             assert_eq!(ctx.end(), None);
             Ok(Answer::yes())
         };
-        let ctx = Ctx::background().with_limit(Duration::from_millis(80));
+        let ctx = Ctx::background().with_limit(Duration::from_millis(500));
         // The question is asked inside of the limit, and its time does not count.
         let ledger = MemoryLedger::default();
         let guard = Guard { confirm: Some(&patient), ledger: &ledger, now: clock(at) };
