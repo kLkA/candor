@@ -1,0 +1,16 @@
+[package]
+name = "candor-approve"
+description = "Shows a plan to a person, and signs the yes. candor-confirm asks that person for another program"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+
+[dependencies]
+candor.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+candor = { workspace = true, features = ["testing"] }

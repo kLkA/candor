@@ -1,0 +1,19 @@
+[package]
+name = "candor-host"
+description = "Tells a host program what a tool is, and asks a person the questions of a dialog in a terminal or in a host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# A host for the tests of a dialog.
+testing = []
+
+[dependencies]
+candor.workspace = true
+
+[dev-dependencies]
+candor = { workspace = true, features = ["testing"] }
+candor-host = { path = ".", features = ["testing"] }

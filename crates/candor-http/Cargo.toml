@@ -1,0 +1,20 @@
+[package]
+name = "candor-http"
+description = "HTTP calls for a client that refuses with a cause: no redirects with the token, a trace without values, and a fake server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# A server for the tests and for the demo of a service.
+fake = []
+
+[dependencies]
+candor.workspace = true
+rustls.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+candor-http = { path = ".", features = ["fake"] }

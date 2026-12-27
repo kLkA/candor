@@ -1,0 +1,17 @@
+[package]
+name = "candor"
+description = "Plans that a person confirms, writes that run once, and refusals that explain themselves"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+
+[features]
+# Plans, a clock and folders for the tests of other crates.
+testing = []
+
+[dependencies]
+libc.workspace = true
+ring.workspace = true
