@@ -1,5 +1,6 @@
 # User guide
 
+- [Installing](#installing)
 - [Words](#words)
 - [Your key](#your-key)
 - [Approving a plan by hand](#approving-a-plan-by-hand)
@@ -10,6 +11,17 @@
 - [When something does not work](#when-something-does-not-work)
 - [Using the Rust library](#using-the-rust-library)
 - [Updating and removing](#updating-and-removing)
+
+## Installing
+
+The installer puts the two programs of the newest release into `~/.local/bin` after a check of the SHA-256 checksum. If this folder
+is not in your `PATH`, it prints the line to add. To read the script before you run it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kLkA/candor/main/install.sh -o install.sh
+less install.sh
+sh install.sh
+```
 
 ## Words
 
@@ -56,7 +68,8 @@ Most plans also hold data for the tool itself, the input of the write. It is not
 docket compares this data with the lines that you see, and refuses a plan that shows something else. candor cannot do that, because only the
 tool understands the data. So sign plans only for tools that do it, and only when you know where the plan comes from.
 
-Without `--for` the approval works until the plan ends. This way also works when the tool runs on another computer.
+Without `--for` the approval works until the plan ends. This way also works when the tool runs on another computer. If a program that runs under
+your user is a real danger for you, keep the key on another computer or under another user, and send plans and approvals as files.
 
 ## Letting a tool ask you
 
@@ -72,7 +85,7 @@ The second is a terminal in which you answer:
 candor-approve wait --key ~/.config/candor/ana.key --as ana
 ```
 
-It shows each plan that a tool gives to `candor-confirm`, one after the other, and asks you. Ctrl-C ends it. `candor-confirm`
+It shows each plan that a tool gives to `candor-confirm`, one after the other, and asks you. Ctrl-C ends it. The tool itself can run without a terminal. `candor-confirm`
 checks the signature of the answer against the public keys above, and tells the tool yes or no.
 
 If nobody waits, `candor-confirm` says no at once, and the reason tells how to start. The plan stays open, so you
@@ -215,7 +228,26 @@ fn only_notes(_: &Ctx, plan: &Plan) -> Result<Answer> {
 An error is mostly a `Refusal`: a code from a [fixed list](refusals.md), what was tried, the cause, the next step, and if a retry
 makes sense.
 
-The library works on macOS and Linux.
+The crates come from the repository:
+
+```sh
+cargo add --git https://github.com/kLkA/candor candor
+```
+
+This function signs a plan for ten minutes:
+
+```rust
+use candor::{Approval, Plan, PlanOptions, PrivateKey, Result};
+
+/// Signs a plan for ten minutes. Show it to the person first.
+fn sign(plan: &Plan, key: &PrivateKey) -> Result<String> {
+    println!("{}", plan.text());
+    let options = PlanOptions { life: 10 * candor::text::MINUTE, ..PlanOptions::default() };
+    Ok(Approval::sign(&options, plan, "ana", key)?.to_json().encode())
+}
+```
+
+candor works on macOS and Linux, and not on Windows.
 
 ## Updating and removing
 
@@ -229,4 +261,5 @@ curl -fsSL https://raw.githubusercontent.com/kLkA/candor/main/install.sh | CANDO
 A signed release can be checked with `gh attestation verify <archive> --repo kLkA/candor`.
 
 To remove candor, first take `candor-confirm` out of the settings of each tool, because a tool whose program is missing makes no
-change. Then delete the two programs and, if you do not need them any more, the [files](#files-on-your-computer).
+change. Then delete the two programs with
+`rm ~/.local/bin/candor-approve ~/.local/bin/candor-confirm`, and, if you do not need them any more, the [files](#files-on-your-computer).

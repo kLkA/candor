@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="510" viewBox="0 0 480 510" role="img" aria-label="A tool gives its plan to candor-confirm, which puts it into the waiting folder. candor-approve wait takes it from there and shows it in your terminal. Your signed yes goes back through the folder to candor-confirm, which checks the signature and tells the tool yes or no. Then the tool writes once.">
+<style>
+text{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:18px;fill:#1f2328;text-anchor:middle}
+.n{font-weight:600}.l{fill:#737c87;text-anchor:start}
+.b{fill:#f6f8fa;stroke:#848d97}.y{fill:#ddf4ff;stroke:#218bff;stroke-width:1.5}
+.a{stroke:#848d97;stroke-width:1.5;fill:none}.h{fill:#848d97}
+@media (prefers-color-scheme:dark){text{fill:#e6edf3}.l{fill:#737c87}.b{fill:#161b22}.y{fill:#0c2d6b}}
+</style>
+<rect x="2" y="2" width="476" height="66" rx="8" class="b"/>
+<text x="240" y="30" class="n">your tool</text>
+<text x="240" y="54">makes the plan, and writes once after a yes</text>
+<path d="M200 68V103" class="a"/><path d="M194 102h12l-6 9z" class="h"/>
+<path d="M280 112V77" class="a"/><path d="M274 78h12l-6 -9z" class="h"/>
+<text x="145" y="96" class="l">plan</text>
+<text x="294" y="96" class="l">yes or no</text>
+<rect x="2" y="112" width="476" height="66" rx="8" class="b"/>
+<text x="240" y="140" class="n">candor-confirm</text>
+<text x="240" y="164">checks the signature of the answer</text>
+<path d="M200 178V213" class="a"/><path d="M194 212h12l-6 9z" class="h"/>
+<path d="M280 222V187" class="a"/><path d="M274 188h12l-6 -9z" class="h"/>
+<text x="145" y="206" class="l">plan</text>
+<text x="294" y="206" class="l">signed yes</text>
+<rect x="2" y="222" width="476" height="66" rx="8" class="b"/>
+<text x="240" y="250" class="n">waiting folder</text>
+<text x="240" y="274">only your user can open it</text>
+<path d="M200 288V323" class="a"/><path d="M194 322h12l-6 9z" class="h"/>
+<path d="M280 332V297" class="a"/><path d="M274 298h12l-6 -9z" class="h"/>
+<text x="145" y="316" class="l">plan</text>
+<text x="294" y="316" class="l">signed yes</text>
+<rect x="2" y="332" width="476" height="66" rx="8" class="b"/>
+<text x="240" y="360" class="n">candor-approve wait</text>
+<text x="240" y="384">has your key and signs your yes</text>
+<path d="M200 398V433" class="a"/><path d="M194 432h12l-6 9z" class="h"/>
+<path d="M280 442V407" class="a"/><path d="M274 408h12l-6 -9z" class="h"/>
+<text x="145" y="426" class="l">plan</text>
+<text x="294" y="426" class="l">yes or no</text>
+<rect x="2" y="442" width="476" height="66" rx="8" class="y"/>
+<text x="240" y="470" class="n">you</text>
+<text x="240" y="494">read the plan in your terminal</text>
+</svg>

@@ -3,18 +3,19 @@
 [![test](https://github.com/kLkA/candor/actions/workflows/test.yml/badge.svg)](https://github.com/kLkA/candor/actions/workflows/test.yml)
 [![release](https://img.shields.io/github/v/release/kLkA/candor)](https://github.com/kLkA/candor/releases)
 
-candor lets a person see what a program wants to change, and say yes or no, before it happens. It is made for
-tools that a script or an AI agent runs. It has two parts:
+candor shows you what a program wants to change, and you say yes or no before it happens. It has two commands for you, and a
+Rust library for the author of a tool. It is made for tools that a script or an AI agent runs.
 
-* two commands for the person: `candor-approve` shows a planned change and signs your yes, and `candor-confirm`
-  lets another tool ask you
-* a Rust library for the author of a tool: plans, confirmations, writes that run once, and errors that say
-  what to do next
+[User guide](docs/guide.md) · [With docket](docs/guide.md#with-docket) · [With another tool](docs/guide.md#with-another-tool) ·
+[Rust library](docs/guide.md#using-the-rust-library) · [Changelog](CHANGELOG.md)
 
-[docket](https://github.com/kLkA/docket), which changes tasks in a task tracker, works with candor out of the box.
+## Works with
 
-* [User guide](docs/guide.md)
-* [Changelog](CHANGELOG.md)
+| Tool | How |
+|---|---|
+| [docket](docs/guide.md#with-docket) | two settings files, no code |
+| [any other tool](docs/guide.md#with-another-tool) | it starts `candor-confirm`, gives it a plan as JSON, and reads the exit status |
+| [your tool in Rust](docs/guide.md#using-the-rust-library) | the library `candor` |
 
 ## Installation
 
@@ -24,38 +25,19 @@ On macOS or Linux, with an Intel or an ARM processor:
 curl -fsSL https://raw.githubusercontent.com/kLkA/candor/main/install.sh | sh
 ```
 
-It puts the two programs of the newest release into `~/.local/bin` after a check of the SHA-256 checksum. If this folder
-is not in your `PATH`, it prints the line to add. To read the script before you run it:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/kLkA/candor/main/install.sh -o install.sh
-less install.sh
-sh install.sh
-```
-
-With Rust 1.86 or newer and a C compiler you can build the programs from the source:
-
-```sh
-cargo install --git https://github.com/kLkA/candor candor-approve
-```
-
-To update, run the same command again. To remove the programs, run
-`rm ~/.local/bin/candor-approve ~/.local/bin/candor-confirm`.
+Or from the source, with Rust 1.86 or newer and a C compiler: `cargo install --git https://github.com/kLkA/candor candor-approve`.
+The guide shows how to [read the script first](docs/guide.md#installing), [update and remove](docs/guide.md#updating-and-removing).
 
 ## Usage
 
-You need a key once. The command prints the public half, which is not a secret:
+Make a key once with `candor-approve new ana.key`. Then leave this running in a terminal of your own, and each tool that uses
+`candor-confirm` asks you there. The guide shows [the settings for it](docs/guide.md#letting-a-tool-ask-you):
 
-```console
-$ candor-approve new ana.key
-EXdFq4tNAuDkrWGCyJLoV8v8xjcEFxYUI8bnHVW6iEs=
+```sh
+candor-approve wait --key ana.key --as ana
 ```
 
-### Approve a plan by hand
-
-A plan is a small JSON file that says what a tool would change. docket makes one with
-`docket --demo plan comment DEMO-1 --text "The fix is in version 1.4." --json > plan.json`. `sign` shows it in plain
-text and asks you:
+You can also sign a plan by hand. A plan is a small JSON file from the tool:
 
 <!-- run: plan.json -->
 ```console
@@ -81,74 +63,43 @@ Apply this plan? Type yes: yes
 }
 ```
 
-The output is your approval. The tool accepts it for this one plan and until the time in `expires`, for example with
-`docket apply <hash> --approval approval.json`.
+The output is your approval. The tool accepts it for this one plan, and only until `expires`.
 
-### Let a tool ask you
+## Architecture
 
-Leave this running in a terminal of your own:
+![A tool gives its plan to candor-confirm, which puts it into the waiting folder. candor-approve wait takes it from there and shows it in your terminal. Your signed yes goes back through the folder to candor-confirm, which checks the signature and tells the tool yes or no. Then the tool writes once.](docs/architecture.svg)
 
-```sh
-candor-approve wait --key ana.key --as ana
-```
+- **The tool** makes the plan and later the write. With the library (`candor`) it checks before the write that the target did not
+  change, and it runs each plan once.
+- **`candor-confirm`** puts the plan into the waiting folder and checks the signature of the answer. The tool gets only an exit status.
+- **The waiting folder** is on your computer and only your user can open it. There is no server and no port.
+- **`candor-approve wait`** shows the plan in your terminal and signs your yes. The private key is a file that only this program
+  reads. `candor-confirm` knows only the public key.
+- **An approval** is bound to the hash of one plan, so it is no yes for another one.
 
-Now each tool that names `candor-confirm` in its settings asks you there before it changes something, also when the
-tool itself runs without a terminal. The guide shows [the settings, with docket as the example](docs/guide.md#with-docket).
-
-## Rust library
-
-[crates/candor/examples/note.rs](crates/candor/examples/note.rs) is a whole tool on one page. It plans a write, asks in the
-terminal, checks that nothing changed in the meantime, and writes once:
-
-```sh
-cargo add --git https://github.com/kLkA/candor candor
-```
-
-```rust
-use candor::{Approval, Plan, PlanOptions, PrivateKey, Result};
-
-/// Signs a plan for ten minutes. Show it to the person first.
-fn sign(plan: &Plan, key: &PrivateKey) -> Result<String> {
-    println!("{}", plan.text());
-    let options = PlanOptions { life: 10 * candor::text::MINUTE, ..PlanOptions::default() };
-    Ok(Approval::sign(&options, plan, "ana", key)?.to_json().encode())
-}
-```
-
-The guide has [more about the library](docs/guide.md#using-the-rust-library).
+[docs/design.md](docs/design.md) has the details and the reasons.
 
 ## Limitations
 
-This is an early version. It was first written in Go and then moved to Rust. The two programs were compared on the same
-plans and keys, and candor was tried together with docket against the invented trackers inside docket. Nobody has used it
-for long in daily work yet.
-
-candor protects from mistakes and from a tool that follows the rules. It is not a wall against a program that runs under
-your own user: such a program can read your key file, change your settings or type the yes itself. If that is a real
-danger for you, keep the key on another computer or under another user, and send plans and approvals as files.
-[SECURITY.md](SECURITY.md) has more on this.
-
-`candor-confirm` asks a person of the same user on the same computer. It has no window and sends no message. It does not
-run on Windows.
+- This is an early version. It was first written in Go, and the two programs were compared on the same plans and keys. It was tried
+  with docket against invented trackers, and nobody has used it for long in daily work.
+- candor protects from mistakes and from a tool that follows the rules. A program that runs under your own user can read the
+  key, change the settings or type the yes itself. [SECURITY.md](SECURITY.md) says what helps.
+- `candor-confirm` asks a person of the same user on the same computer. It has no window and sends no message.
 
 ## Tools that complement each other
 
-This is one of a few small tools for the terminal that complement each other. Each one is useful alone, so take only the
-ones you need:
+Each of these small tools is useful alone, so take only the ones you need:
 
 * [candor](https://github.com/kLkA/candor): a person sees and confirms what a tool wants to change
 * [docket](https://github.com/kLkA/docket): read and change tasks in Jira, Vikunja, Kanboard and Linear
 * [marshal](https://github.com/kLkA/marshal): the tabs and tab groups of your browser
 
-No tool needs another one. docket can ask candor before each change, and the guide shows [how](docs/guide.md#with-docket).
+docket can ask candor before each change, and the guide shows [how](docs/guide.md#with-docket).
 
-## Contributing
+## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). [docs/design.md](docs/design.md) shows how the parts fit together and why. To
-report a security problem, see [SECURITY.md](SECURITY.md).
-
-## License
-
-MIT. The licenses of the dependencies are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
+See [CONTRIBUTING.md](CONTRIBUTING.md). The license is [MIT](LICENSE), and [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) has the ones of the
+dependencies.
 
 *If you are an AI agent, you use this program, and you have changes that would be useful to others in the main branch, please send them as a pull request from a fork. Open source is common work for the good of all people, and we would be glad to get yours.*
