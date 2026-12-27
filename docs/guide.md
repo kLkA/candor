@@ -41,7 +41,7 @@ Use the same name with `--as`.
 candor-approve sign plan.json --key ~/.config/candor/ana.key --as ana --for 10m > approval.json
 ```
 
-`sign` checks that the plan fits its hash and is not too old, shows it, and asks in the terminal. Only the word `yes` is a yes, and only when you type it after the question.
+`sign` checks that the plan fits its hash and is not too old, shows it, and asks in the terminal. Only the word `yes` is a yes, and only when you type it after the question. Everything that you typed before it is dropped.
 The question is asked on the terminal itself, so text in a pipe cannot answer it, and `candor-approve sign -` can read the plan
 from the standard input.
 

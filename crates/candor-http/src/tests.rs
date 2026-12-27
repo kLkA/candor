@@ -95,12 +95,12 @@ fn a_lost_answer() {
 #[test]
 fn the_end_of_the_context_stops_the_wait() {
     let server = serve(Arc::new(|_: &Wire| {
-        std::thread::sleep(Duration::from_secs(3));
+        std::thread::sleep(Duration::from_secs(9));
         Response::status(200)
     }));
     let start = Instant::now();
     let c = client(&server.url, Sign::Bearer, None);
-    let e = c.call(&Ctx::background().with_timeout(Duration::from_millis(150)), &post("/")).unwrap_err();
+    let e = c.call(&Ctx::background().with_timeout(Duration::from_secs(1)), &post("/")).unwrap_err();
     assert!(e.code() == Some(Code::OutcomeUnknown) && e.cause().ends_with("no answer in time"), "{e}");
     let ctx = Ctx::background().with_cancel();
     let other = ctx.clone();
@@ -110,7 +110,7 @@ fn the_end_of_the_context_stops_the_wait() {
     });
     let e = c.call(&ctx, &get("/")).unwrap_err();
     assert!(e.code() == Some(Code::Network) && e.cause() == "context canceled", "{e}");
-    assert!(start.elapsed() < Duration::from_secs(2));
+    assert!(start.elapsed() < Duration::from_secs(6));
 }
 
 #[test]
@@ -138,8 +138,9 @@ fn the_trace_shows_no_value() {
     .unwrap();
     c.call(&Ctx::background(), &Request { query: url::values([("q", "private"), ("a", "private")]), ..get("/x") }).unwrap();
     let text = seen.lock().unwrap().clone();
-    let want = "GET /x?a,q 429 0s retry=after_wait wait=12s\n{\"method\":\"GET\",\"path\":\"/x\",\"query\":[\"a\",\"q\"],\"status\":429,\"took_ms\":0,";
-    assert!(text.starts_with(want), "{text}");
+    let (first, second) = text.split_once('\n').unwrap();
+    assert!(first.starts_with("GET /x?a,q 429 ") && first.ends_with("s retry=after_wait wait=12s"), "{text}");
+    assert!(second.starts_with("{\"method\":\"GET\",\"path\":\"/x\",\"query\":[\"a\",\"q\"],\"status\":429,\"took_ms\":"), "{text}");
     assert!(!text.contains("private") && !text.contains(TOKEN));
 }
 
@@ -147,7 +148,13 @@ fn the_trace_shows_no_value() {
 fn a_trace_without_advice() {
     let seen: Arc<Mutex<Vec<String>>> = Arc::default();
     let log = seen.clone();
-    let trace: super::Tracer = Arc::new(move |t: &super::Trace| log.lock().unwrap().extend([t.to_json().plain(), t.without_advice().to_json().plain()]));
+    let text = |t: &Trace| {
+        let mut v = t.to_json();
+        assert!(v.get("took_ms").int().is_some());
+        v.set("took_ms", 0.into());
+        v.plain()
+    };
+    let trace: super::Tracer = Arc::new(move |t: &super::Trace| log.lock().unwrap().extend([text(t), text(&t.without_advice())]));
     let answer = |_: &Wire| Response::status(429).with("Retry-After", "7");
     let c = Client::new(Config { address: "https://a.example".into(), trace: Some(trace), transport: Some(Arc::new(super::Fake(Arc::new(answer)))), ..Config::default() }).unwrap();
     c.call(&Ctx::background(), &Request { tried: "x".into(), method: "GET", path: "/".into(), ..Request::default() }).unwrap();

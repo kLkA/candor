@@ -29,7 +29,7 @@ pub mod url;
 pub use apply::{apply, Guard, Ledger, MemoryLedger, State, Target};
 pub use approval::{Approval, Approvers, ConfirmApproval};
 pub use clean::{clean, line};
-pub use confirm::{Answer, ConfirmProgram, ConfirmTerminal, Confirmer, Terminal};
+pub use confirm::{forget_typed, Answer, ConfirmProgram, ConfirmTerminal, Confirmer, Terminal};
 pub use ctx::{Ctx, End, Pause};
 pub use key::PrivateKey;
 pub use plan::{short, Change, Clock, Plan, PlanOptions, PLAN_LIFE};
