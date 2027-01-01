@@ -10,6 +10,7 @@
 - [Files on your computer](#files-on-your-computer)
 - [When something does not work](#when-something-does-not-work)
 - [Using the Rust library](#using-the-rust-library)
+- [Completing with the Tab key](#completing-with-the-tab-key)
 - [Updating and removing](#updating-and-removing)
 
 ## Installing
@@ -276,6 +277,14 @@ fn sign(plan: &Plan, key: &PrivateKey) -> Result<String> {
 ```
 
 candor works on macOS and Linux, and not on Windows.
+
+## Completing with the Tab key
+
+`candor-approve` completes commands, flags and file names in bash, zsh and fish. Put this line into `~/.bashrc`; for zsh it is `source <(candor-approve completion zsh)`, after `compinit`:
+
+```sh
+eval "$(candor-approve completion bash)"
+```
 
 ## Updating and removing
 

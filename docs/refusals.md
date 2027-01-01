@@ -49,7 +49,23 @@ refused: target_changed
 The list is closed. An error that only one service has does not get a code here. It is `service_refused`, and
 `service_code` carries the code of the service unchanged. So a caller needs one short table for every service.
 
-The exit status is what a program should end with: 0 is a success, and 1 is an error that is not a refusal, such as a full disk.
+## Exit status
+
+Every program that follows this page uses the same numbers:
+
+| Exit | Meaning |
+|---|---|
+| 0 | It worked. Help and the version end with 0 too, and so does a call without a command, which prints the help. |
+| 1 | It failed, and the error is not a refusal, such as a full disk. |
+| 2 | The command line is wrong. Nothing was changed. |
+| 3 to 9 | A program can give these a meaning of its own. Its documents name them. |
+| 10 to 28 | A refusal, as in the table above. |
+| 128 and more | A signal ended the program, for example 130 after Ctrl-C. |
+
+`candor-approve` uses 0, 1, 2 and 130. For `candor-confirm`, 0 is a yes and 1 is a no, and without arguments it reads a plan.
+
+## Retry
+
 `retry` is one of:
 
 - `no`: the same call gives the same answer.

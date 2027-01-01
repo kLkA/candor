@@ -2,6 +2,7 @@
 //! another tool asks. This library only holds what the two share. For a program of your own, take the crate `candor`.
 
 pub mod approve;
+mod completion;
 pub mod confirm;
 mod flags;
 mod place;

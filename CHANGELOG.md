@@ -3,6 +3,13 @@
 The form follows [Keep a Changelog](https://keepachangelog.com), and the versions follow semantic versioning. Before 0.1.0 every version
 can change a command or the library, and this file names each change.
 
+## Unreleased
+
+- `candor-approve completion bash`, `zsh` or `fish` prints a script that completes commands, flags and file names with the Tab key.
+- `candor-confirm version --json` prints the version as an object, as `candor-approve version --json` does.
+- `candor-confirm help version` and `candor-confirm version --help` print the help. They ended with exit status 2 before.
+- [Refusals](docs/refusals.md#exit-status) names every exit status, also the ones that a program can use for itself. No number changed.
+
 ## 0.0.2 - 2026-12-27
 
 The first public version. candor moved from Go to Rust.

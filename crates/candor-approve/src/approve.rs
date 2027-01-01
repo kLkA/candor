@@ -1,5 +1,6 @@
 //! `candor-approve`: the side of the person who approves a plan of another program or of another computer.
 
+use crate::completion::{self, SHELLS};
 use crate::flags::{self, Flag, Kind, Values};
 use crate::waiting::{Desk, TICK};
 use crate::{version, Place};
@@ -17,6 +18,8 @@ const USAGE: &str = "candor-approve: approve a plan with a signature
       show the plan, ask in the terminal, and print the signed approval
   candor-approve wait --key <key file> --as <name>
       show each plan that a program gives to candor-confirm, ask in the terminal, and send the signed answer
+  candor-approve completion <shell>
+      print the script that completes commands and flags in bash, zsh or fish
   candor-approve version [--json]
       print the version, the commit and the system
 
@@ -69,7 +72,7 @@ const JSON: Flag = Flag { name: "json", kind: Kind::Switch, word: "", help: "pri
 const KEY: Flag = Flag { name: "key", kind: Kind::Text, word: "file", help: "file with the private key" };
 const AS: Flag = Flag { name: "as", kind: Kind::Text, word: "name", help: "name of the person, as in the settings file" };
 
-const COMMANDS: [Command; 4] = [
+const COMMANDS: [Command; 5] = [
     Command {
         name: "new",
         args: "<key file>",
@@ -101,6 +104,15 @@ const COMMANDS: [Command; 4] = [
         count: 0,
         flags: &[AS, KEY],
         run: wait,
+    },
+    Command {
+        name: "completion",
+        args: "<shell>",
+        text: "Print the script that completes commands, flags and file names in bash, zsh or fish. Its first lines say how to load it.",
+        example: "bash",
+        count: 1,
+        flags: &[],
+        run: print_completion,
     },
     Command { name: "version", args: "", text: "Print the version, the commit and the system.", example: "", count: 0, flags: &[JSON], run: print_version },
 ];
@@ -144,7 +156,8 @@ fn start(args: &[String], env: &mut Env) -> Run {
 impl Command {
     fn help(&self, about: &str) -> String {
         let line = |rest: &str| format!("{about} {rest}").trim().to_string();
-        format!("usage: {}\n\n{}\n\nflags:\n{}\nexample:\n  {}\n", line(self.args), self.text, flags::help(self.flags), line(self.example))
+        let flags = if self.flags.is_empty() { String::new() } else { format!("flags:\n{}\n", flags::help(self.flags)) };
+        format!("usage: {}\n\n{}\n\n{flags}example:\n  {}\n", line(self.args), self.text, line(self.example))
     }
 }
 
@@ -158,6 +171,19 @@ fn print_json(env: &mut Env, v: &Value) -> Result<()> {
 
 fn print_version(env: &mut Env, v: &Values) -> Run {
     Ok(if v.on("json") { print_json(env, &version::json()) } else { print(env, &version::text("candor-approve")) }?)
+}
+
+fn print_completion(env: &mut Env, v: &Values) -> Run {
+    let help = Flag { name: "help", help: "print the help", ..JSON };
+    let commands = COMMANDS.map(|c| completion::Command {
+        name: c.name,
+        help: c.text.split_once('.').map_or(c.text, |(first, _)| first).replace('\n', " "),
+        flags: [c.flags, &[help]].concat(),
+        words: if c.name == "completion" { &SHELLS } else { &[] },
+        file: c.args.contains("file") && c.count > 0,
+    });
+    let script = completion::script(&v.args[0], &commands).map_err(|e| Fault::Usage(format!("{e}; see candor-approve completion --help")))?;
+    Ok(print(env, &script)?)
 }
 
 fn new_key(env: &mut Env, v: &Values) -> Run {

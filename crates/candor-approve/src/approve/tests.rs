@@ -78,6 +78,9 @@ fn command_lines() {
         ("version", 0, "candor-approve v"),
         ("--version", 0, "candor-approve v"),
         ("version --json", 0, "\"rust\": \""),
+        ("completion --help", 0, "usage: candor-approve completion <shell>\n"),
+        ("completion", 2, "the form"),
+        ("completion tcsh", 2, "there is no completion for \"tcsh\"; use one of: bash, zsh, fish; see candor-approve completion --help"),
         ("help nothing", 2, "there is no command nothing; see candor-approve --help"),
         ("--nothing", 2, "there is no command --nothing"),
         ("new", 2, "the form of the command is: candor-approve new <key file>; see candor-approve new --help"),
@@ -173,4 +176,81 @@ fn a_person_answers_another_program() {
         assert_eq!(confirm(&text("good")), (1, "there is no terminal\n".into()));
         assert_eq!(wait.join().unwrap(), 1);
     });
+}
+
+const BASH: &str = r#"source "$1"; shift
+COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1))
+_candor_approve
+[[ ${#COMPREPLY[@]} -eq 0 ]] || printf '%s\n' "${COMPREPLY[@]}""#;
+
+/// The functions of the completion system print their words here, so no terminal is needed.
+const ZSH: &str = r#"compdef() { function=$1 }
+_describe() { [[ $1 == -o ]] && shift; local item; for item in "${(@P)2}"; do item=${item%%:*}; [[ $item == ${words[CURRENT]}* ]] && print -r -- $item; done }
+_files() { local file; for file in ${words[CURRENT]}*(N); do print -r -- $file; done }
+_message() { }
+source "$1"; shift
+words=("$@"); CURRENT=$#
+$function; true"#;
+
+const FISH: &str = r"source $argv[1]; complete -C (string join ' ' -- $argv[2..-1]) | string split -f1 \t; true";
+
+/// Asks the real shells. One that is not installed is skipped, and with REQUIRE_SHELLS=1, as in CI, it is a failure.
+#[test]
+fn completion_in_each_shell() {
+    let dir = folder();
+    std::fs::write(dir.join("plan one.json"), "").unwrap();
+    for (shell, options) in [("bash", &["--noprofile", "--norc", "-c", BASH, "bash"][..]), ("zsh", &["-f", "-c", ZSH, "zsh"]), ("fish", &["--no-config", "-c", FISH])] {
+        let script = dir.join("script");
+        std::fs::write(&script, go(&no, "", &["completion", shell]).1).unwrap();
+        for (line, want) in [
+            ("", "completion help new sign version wait"),
+            ("--v", "--version"),
+            ("si", "sign"),
+            ("help wa", "wait"),
+            ("sign --", "--as --for --help --json --key"),
+            ("sign plan.json --key a.key --f", "--for"),
+            ("sign pl", "plan one.json"),
+            ("sign --key pl", "plan one.json"),
+            ("sign --as ", ""),
+            ("wait --as sign --k", "--key"),
+            ("wait ", ""),
+            ("version --j", "--json"),
+            ("completion ", "bash fish zsh"),
+        ] {
+            let words = ["candor-approve"].into_iter().chain(line.split(' '));
+            let done = std::process::Command::new(shell).args(options).arg(&script).args(words).current_dir(&dir).output();
+            let done = match done {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    assert!(std::env::var_os("REQUIRE_SHELLS").is_none_or(|v| v.is_empty()), "{shell} is missing");
+                    break;
+                }
+                done => done.unwrap(),
+            };
+            let (out, err) = (String::from_utf8(done.stdout).unwrap(), String::from_utf8_lossy(&done.stderr));
+            let mut got: Vec<&str> = out.lines().collect();
+            got.sort_unstable();
+            assert!(got.join(" ") == want && err.is_empty(), "{shell} {line:?}: {got:?} {err}");
+        }
+    }
+}
+
+#[test]
+fn the_version_of_candor_confirm() {
+    let confirm = |line: &str| {
+        let (mut out, args) = (vec![], line.split(' ').map(String::from).collect::<Vec<_>>());
+        let env = crate::confirm::Env { ctx: Ctx::background(), input: Box::new(std::io::empty()), out: Box::new(&mut out), place: Err(Error::other("no place")), now: None };
+        let exit = crate::confirm::run(&args, env);
+        (exit, String::from_utf8(out).unwrap())
+    };
+    for (line, exit, want) in [
+        ("version", 0, "candor-confirm v"),
+        ("--version", 0, "candor-confirm v"),
+        ("version --json", 0, "\"version\": \"v"),
+        ("version --help", 0, "Exit status: 0 yes"),
+        ("help version", 0, "Exit status: 0 yes"),
+        ("version now", 2, "takes no arguments"),
+    ] {
+        let (code, out) = confirm(line);
+        assert!(code == exit && out.contains(want), "{line}: {code} {out}");
+    }
 }

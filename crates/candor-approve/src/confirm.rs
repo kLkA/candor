@@ -2,6 +2,7 @@
 
 use crate::waiting::ask;
 use crate::{version, Place};
+use candor::json::indent;
 use candor::{line, Answer, Clock, Ctx, Error, Plan, Result};
 use std::io::{Read, Write};
 
@@ -16,8 +17,8 @@ The public keys that count are in ~/.config/candor/settings.json, or in /etc/can
 
   {\"approvers\": {\"ana\": \"<the public key that candor-approve new printed>\"}}
 
-Exit status: 0 yes, 1 no with the reason in the first line of the output, 2 wrong command line. candor-confirm version prints
-the version.
+Exit status: 0 yes, 1 no with the reason in the first line of the output, 2 wrong command line. candor-confirm version
+prints the version, and with --json as an object.
 ";
 
 /// Far more than a plan needs.
@@ -44,7 +45,8 @@ pub fn run(args: &[String], mut env: Env) -> i32 {
             Err(e) => (e.refusal().map_or_else(|| e.to_string(), |r| r.cause.clone()), 1),
         },
         ["version" | "--version"] => (version::text("candor-confirm"), 0),
-        ["help" | "--help" | "-h"] => (USAGE.into(), 0),
+        ["version" | "--version", "--json"] => (indent(&version::json().encode()) + "\n", 0),
+        ["help" | "--help" | "-h"] | ["help", "version"] | ["version", "help" | "--help" | "-h"] => (USAGE.into(), 0),
         _ => ("candor-confirm takes no arguments; see candor-confirm --help".into(), 2),
     };
     let text = if exit == 0 { text } else { line(&text) + "\n" };

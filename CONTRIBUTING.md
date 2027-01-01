@@ -16,6 +16,8 @@ shellcheck install.sh tests/with-docket.sh
 ```
 
 - Write the test first, and see it fail.
+- The tests of the completion ask bash, zsh and fish, and skip a shell that is not installed. `REQUIRE_SHELLS=1` makes that a
+  failure, as in CI.
 - The examples in the documents are real output. `tests/documents.py` runs them and names each difference. It also checks the links, the
   version, the commands and the Rust code in the documents.
 - [tests/with-docket.sh](tests/with-docket.sh) runs the steps of the guide with docket and its invented tracker. It writes settings into the

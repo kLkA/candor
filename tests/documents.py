@@ -95,7 +95,7 @@ def commands():
     names = {}
     for name in re.findall(r"^  candor-approve ([a-z]+)", output("candor-approve"), re.MULTILINE):
         names[name] = set(re.findall(r"^  --([a-z]+)", output("candor-approve", name, "--help"), re.MULTILINE)) | {"help"}
-    if set(names) != {"new", "sign", "wait", "version"}:
+    if set(names) != {"new", "sign", "wait", "completion", "version"}:
         bad("candor-approve", f"the help has other commands: {sorted(names)}")
     for path in documents():
         text = read(path)
@@ -211,6 +211,9 @@ def refusals():
     rows = re.findall(r"^\| `(\w+)` \| (\d+) \| `\w+` \| (.*) \|$", table, re.MULTILINE)
     if not codes or sorted(rows) != sorted(codes):
         bad("docs/refusals.md", f"the table is not the list of the library: {sorted(set(rows) ^ set(codes))}")
+    # The page keeps 3 to 9 free for a program, and 2 has one meaning.
+    if any(int(status) < 10 for name, status, _ in codes if name != "invalid_input"):
+        bad("crates/candor/src/refusal.rs", "a code has an exit status below 10")
 
 
 def code():
